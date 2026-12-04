@@ -54,7 +54,12 @@
     .send-btn { background:#0d0d0d; color:#fff; border:none; border-radius:999px; padding:8px 16px; font-size:14px; font-weight:600; cursor:pointer; }
     #drawer { display:none; position:fixed; inset:0; background:rgba(0,0,0,0.45); z-index:30; }
     #drawer.open { display:flex; }
-    .drawer-panel { width:82%; max-width:340px; height:100%; background:#fff; padding:16px; display:flex; flex-direction:column; gap:10px; overflow-y:auto; }
+    .drawer-panel { width:82%; max-width:340px; height:100%; background:#fff; padding:14px; display:flex; flex-direction:column; gap:10px; overflow:hidden; }
+    .drawer-upper { flex:0 0 auto; display:flex; flex-direction:column; gap:10px; padding-bottom:10px; border-bottom:1px solid #e5e7eb; }
+    #drawerUpperActions { display:flex; flex-direction:column; gap:8px; }
+    .drawer-lower { flex:1 1 auto; min-height:0; display:flex; flex-direction:column; gap:8px; overflow:hidden; }
+    .drawer-lower-hdr { font-size:12px; font-weight:700; color:#6b7280; text-transform:uppercase; letter-spacing:0.04em; }
+    #sessList { flex:1 1 auto; min-height:0; overflow-y:auto; display:flex; flex-direction:column; gap:8px; padding-right:2px; }
     .sess-item { padding:10px 12px; border-radius:10px; background:#f3f4f6; font-size:14px; font-weight:500; cursor:pointer; }
 
     .plus-wrap{position:relative;display:inline-flex;align-items:center;}
@@ -240,14 +245,20 @@
 
   <div id="drawer">
     <div class="drawer-panel">
-      <div style="display:flex;justify-content:space-between;align-items:center;">
-        <strong>Chat History</strong>
-        <button type="button" class="icon-btn" id="closeDrawer">✕</button>
+      <div class="drawer-upper" id="drawerUpper">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <strong>ROLEX Menu</strong>
+          <button type="button" class="icon-btn" id="closeDrawer">✕</button>
+        </div>
+        <div id="drawerUpperActions"></div>
       </div>
-      <div id="sessList"></div>
-      <button type="button" id="clearHistoryBtn" style="margin-top:auto;padding:10px;border-radius:10px;border:1px solid #fecaca;background:#fef2f2;color:#b91c1c;cursor:pointer;">
-        Clear All History
-      </button>
+      <div class="drawer-lower" id="drawerLower">
+        <div class="drawer-lower-hdr">Chat History</div>
+        <div id="sessList"></div>
+        <button type="button" id="clearHistoryBtn" style="flex-shrink:0;padding:10px;border-radius:10px;border:1px solid #fecaca;background:#fef2f2;color:#b91c1c;font-weight:600;cursor:pointer;">
+          Clear All History
+        </button>
+      </div>
     </div>
   </div>
 
