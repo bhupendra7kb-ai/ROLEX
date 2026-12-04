@@ -170,8 +170,21 @@ def execute_phone_action(user_text: str) -> str | None:
             return f"Ji Big Boss, phone ki torch {state.upper()} kar di hai."
         return f"Big Boss, torch {state} karne ke liye Termux:API app aur camera permission chahiye."
 
-    # 2. Vibrate Phone
-    if re.search(r"(vibrate|vibration|वाइब्रेट|वाइब्रेशन)", low):
+    # 2. Ringer / Vibration / Silent Mode + Vibrate
+    if re.search(r"(vibration\s*mode|vibrate\s*mode|silent\s*mode|ring\s*mode|general\s*mode|वाइब्रेशन\s*मोड|साइलेंट\s*मोड)", low):
+        if re.search(r"(vibration|vibrate|वाइब्रेशन)", low):
+            _run(["termux-volume", "ring", "0"])
+            _run(["termux-vibrate", "-d", "400"])
+            _run(["am", "start", "--user", "0", "-a", "android.settings.SOUND_SETTINGS"])
+            return "Ji Big Boss, phone ko vibration mode par set karne ke liye Sound settings khol di hain."
+        if re.search(r"(silent|साइलेंट)", low):
+            _run(["termux-volume", "ring", "0"])
+            _run(["termux-volume", "notification", "0"])
+            return "Ji Big Boss, phone silent kar diya hai."
+        _run(["termux-volume", "ring", "7"])
+        return "Ji Big Boss, phone normal ring mode par kar diya hai."
+
+    if re.search(r"(vibrate|वाइब्रेट)", low):
         _run(["termux-vibrate", "-d", "600"])
         return "Ji Big Boss, phone vibrate kar diya hai."
 
@@ -188,8 +201,8 @@ def execute_phone_action(user_text: str) -> str | None:
             except Exception:
                 pass
 
-    # 4. Volume Control
-    m_vol = re.search(r"(?:volume|awaz|awaaz|वॉल्यूम|आवाज)\s*(?:को\s*|ko\s*)?(full|max|high|low|mute|silent|kam|jyada|zyada|फुल|कम|ज्यादा|\d{1,2})", low)
+    # 4. Volume Control (Handles "volume ko 1 per karo" & "volume full karo")
+    m_vol = re.search(r"(?:volume|awaz|awaaz|वॉल्यूम|आवाज).*?(full|max|high|low|mute|silent|kam|jyada|zyada|फुल|कम|ज्यादा|\d{1,2})", low)
     if m_vol:
         val_str = m_vol.group(1)
         if val_str in ("full", "max", "high", "फुल"):
@@ -197,7 +210,7 @@ def execute_phone_action(user_text: str) -> str | None:
         elif val_str in ("mute", "silent"):
             lvl = 0
         elif val_str in ("low", "kam", "कम"):
-            lvl = 4
+            lvl = 3
         elif val_str in ("jyada", "zyada", "ज्यादा"):
             lvl = 12
         else:
@@ -205,22 +218,26 @@ def execute_phone_action(user_text: str) -> str | None:
         rc, _ = _run(["termux-volume", "music", str(lvl)])
         if rc == 0:
             return f"Ji Big Boss, media volume {lvl} par set kar diya hai."
+        _run(["am", "start", "--user", "0", "-a", "android.settings.SOUND_SETTINGS"])
+        return "Big Boss, volume badalne ke liye Termux:API ko Do Not Disturb / Audio permission dein (Sound settings khol di hain)."
 
     # 5. Brightness Control
-    m_bri = re.search(r"(?:brightness|roshni|ब्राइटनेस|रोशनी)\s*(?:को\s*|ko\s*)?(full|max|high|low|kam|jyada|zyada|फुल|कम|ज्यादा|\d{1,3})", low)
+    m_bri = re.search(r"(?:brightness|roshni|ब्राइटनेस|रोशनी).*?(full|max|high|low|kam|jyada|zyada|फुल|कम|ज्यादा|\d{1,3})", low)
     if m_bri:
         b_str = m_bri.group(1)
         if b_str in ("full", "max", "high", "फुल"):
             bval = 255
         elif b_str in ("low", "kam", "कम"):
-            bval = 40
+            bval = 30
         elif b_str in ("jyada", "zyada", "ज्यादा"):
             bval = 200
         else:
             bval = max(10, min(255, int(b_str)))
-        rc, _ = _run(["termux-brightness", str(bval)])
-        if rc == 0:
+        rc, err = _run(["termux-brightness", str(bval)])
+        if rc == 0 and "error" not in err.lower():
             return "Ji Big Boss, screen brightness adjust kar di hai."
+        _run(["am", "start", "--user", "0", "-a", "android.settings.DISPLAY_SETTINGS"])
+        return "Big Boss, brightness badalne ke liye Android Settings > Apps > Termux:API mein Modify System Settings ON karein."
 
     # 6. Media Playback Controls (Play / Pause / Next / Previous)
     if re.search(r"(?:music|song|gaana|media|गाना|म्यूजिक)\s*(play|pause|stop|resume|next|previous|prev|chalu|band|agla|pichla|चलाओ|बंद|अगला|पिछला)", low):
