@@ -43,19 +43,31 @@ APP_PACKAGES = {
     "clock": "com.google.android.deskclock",
     "alarm": "com.google.android.deskclock",
     "अलार्म": "com.google.android.deskclock",
-    "calendar": "com.google.android.calendar",
-    "contacts": "com.google.android.contacts",
+    "phonepe": "com.phonepe.app",
+    "फोनपे": "com.phonepe.app",
+    "gpay": "com.google.android.apps.nbu.paisa.user",
+    "google pay": "com.google.android.apps.nbu.paisa.user",
+    "paytm": "net.one97.paytm",
+    "पेटीएम": "net.one97.paytm",
+    "amazon": "in.amazon.mShop.android.shopping",
+    "flipkart": "com.flipkart.android",
+    "zomato": "com.application.zomato",
+    "swiggy": "in.swiggy.android",
+    "truecaller": "com.truecaller",
+    "gallery": "com.google.android.apps.photos",
+    "photos": "com.google.android.apps.photos",
+    "गैलरी": "com.google.android.apps.photos",
     "messages": "com.google.android.apps.messaging",
-    "files": "com.google.android.documentsui",
-    "file manager": "com.google.android.documentsui",
-    "termux": "com.termux",
+    "sms": "com.google.android.apps.messaging",
+    "मैसेज": "com.google.android.apps.messaging",
+    "files": "com.google.android.apps.nbu.files",
+    "file manager": "com.google.android.apps.nbu.files",
 }
 
 APP_URLS = {
-    "com.google.android.youtube": "https://www.youtube.com",
+    "com.google.android.youtube": "https://m.youtube.com",
     "com.whatsapp": "https://api.whatsapp.com",
     "com.instagram.android": "https://www.instagram.com",
-    "org.telegram.messenger": "https://t.me",
     "com.google.android.apps.maps": "https://maps.google.com",
 }
 
@@ -74,15 +86,40 @@ SETTINGS_INTENTS = {
     "airplane": "android.settings.AIRPLANE_MODE_SETTINGS",
     "hotspot": "android.settings.TETHER_SETTINGS",
     "हॉटस्पॉट": "android.settings.TETHER_SETTINGS",
+    "data": "android.settings.DATA_ROAMING_SETTINGS",
+    "mobile data": "android.settings.DATA_ROAMING_SETTINGS",
     "developer": "android.settings.APPLICATION_DEVELOPMENT_SETTINGS",
 }
 
-def _run(cmd: list[str]) -> tuple[int, str]:
+def _run(cmd: list[str], timeout: int = 6) -> tuple[int, str]:
     try:
-        p = subprocess.run(cmd, capture_output=True, text=True, timeout=6)
+        p = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout)
         return p.returncode, (p.stdout or p.stderr or "").strip()
     except Exception as e:
         return 1, str(e)
+
+def _lookup_contact(query_name: str) -> tuple[str | None, str | None]:
+    q = query_name.strip().lower()
+    if not q:
+        return None, None
+    rc, out = _run(["termux-contact-list"], timeout=8)
+    if rc != 0 or not out:
+        return None, None
+    try:
+        contacts = json.loads(out)
+        for c in contacts:
+            name = (c.get("name") or "").strip()
+            num = (c.get("number") or "").strip()
+            if name and num and q == name.lower():
+                return name, num
+        for c in contacts:
+            name = (c.get("name") or "").strip()
+            num = (c.get("number") or "").strip()
+            if name and num and q in name.lower():
+                return name, num
+    except Exception:
+        pass
+    return None, None
 
 def _find_installed_package(app_name: str) -> str | None:
     key = app_name.lower().strip()
@@ -102,18 +139,15 @@ def _find_installed_package(app_name: str) -> str | None:
     return None
 
 def _launch_package(pkg: str) -> bool:
-    # Method 1: Resolve exact launcher activity & start with --user 0
     rc, act = _run(["cmd", "package", "resolve-activity", "--brief", "-c", "android.intent.category.LAUNCHER", pkg])
     if rc == 0 and "/" in act:
         comp = act.splitlines()[-1].strip()
         r1, _ = _run(["am", "start", "--user", "0", "-n", comp])
         if r1 == 0:
             return True
-    # Method 2: monkey launcher
     r2, _ = _run(["monkey", "-p", pkg, "-c", "android.intent.category.LAUNCHER", "1"])
     if r2 == 0:
         return True
-    # Method 3: Deep link fallback for popular apps
     if pkg in APP_URLS:
         r3, _ = _run(["am", "start", "--user", "0", "-a", "android.intent.action.VIEW", "-d", APP_URLS[pkg]])
         if r3 == 0:
@@ -124,11 +158,10 @@ def execute_phone_action(user_text: str) -> str | None:
     raw = (user_text or "").strip()
     if not raw:
         return None
-    # Strip leading wake words in English & Hindi ("hey rolex", "रोलेक्स", etc.)
     cleaned = re.sub(r"^(?:hey|hi|hello|oye|ok|okay)?\s*(?:rolex|रोलेक्स)[,\s]*", "", raw, flags=re.I).strip()
     low = cleaned.lower()
 
-    # 1. Flashlight / Torch (English + Hindi)
+    # 1. Flashlight / Torch
     if re.search(r"(torchlight|flashlight|flash\s*light|torch|light|टॉर्च|फ्लैश|लाइट)", low) and re.search(r"(on|off|chalu|kholo|jalao|band|bujhao|karo|ऑन|ऑफ|चालू|बंद|जलाओ|बुझाओ)", low):
         turn_on = bool(re.search(r"(on|chalu|kholo|jalao|ऑन|चालू|जलाओ)", low)) and not bool(re.search(r"(off|band|bujhao|ऑफ|बंद|बुझाओ)", low))
         state = "on" if turn_on else "off"
@@ -137,7 +170,12 @@ def execute_phone_action(user_text: str) -> str | None:
             return f"Ji Big Boss, phone ki torch {state.upper()} kar di hai."
         return f"Big Boss, torch {state} karne ke liye Termux:API app aur camera permission chahiye."
 
-    # 2. Battery Status
+    # 2. Vibrate Phone
+    if re.search(r"(vibrate|vibration|वाइब्रेट|वाइब्रेशन)", low):
+        _run(["termux-vibrate", "-d", "600"])
+        return "Ji Big Boss, phone vibrate kar diya hai."
+
+    # 3. Battery Status
     if re.search(r"(battery|charge|charging|बैटरी|चार्ज)", low) and re.search(r"(kitni|kitna|status|check|percentage|level|batao|hai|कितनी|कितना|बताओ)", low):
         rc, out = _run(["termux-battery-status"])
         if rc == 0 and out:
@@ -150,7 +188,7 @@ def execute_phone_action(user_text: str) -> str | None:
             except Exception:
                 pass
 
-    # 3. Volume Control
+    # 4. Volume Control
     m_vol = re.search(r"(?:volume|awaz|awaaz|वॉल्यूम|आवाज)\s*(?:को\s*|ko\s*)?(full|max|high|low|mute|silent|kam|jyada|zyada|फुल|कम|ज्यादा|\d{1,2})", low)
     if m_vol:
         val_str = m_vol.group(1)
@@ -168,7 +206,7 @@ def execute_phone_action(user_text: str) -> str | None:
         if rc == 0:
             return f"Ji Big Boss, media volume {lvl} par set kar diya hai."
 
-    # 4. Brightness Control
+    # 5. Brightness Control
     m_bri = re.search(r"(?:brightness|roshni|ब्राइटनेस|रोशनी)\s*(?:को\s*|ko\s*)?(full|max|high|low|kam|jyada|zyada|फुल|कम|ज्यादा|\d{1,3})", low)
     if m_bri:
         b_str = m_bri.group(1)
@@ -184,24 +222,112 @@ def execute_phone_action(user_text: str) -> str | None:
         if rc == 0:
             return "Ji Big Boss, screen brightness adjust kar di hai."
 
-    # 5. Direct Phone Call (Number)
-    m_call = re.search(r"(?:call|dial|phone lagao|call karo|कॉल|फोन लगाओ)\s*(?:to\s*)?(\+?\d[\d\s-]{6,14}\d)", low)
-    if m_call:
-        num = re.sub(r"[\s-]+", "", m_call.group(1))
+    # 6. Media Playback Controls (Play / Pause / Next / Previous)
+    if re.search(r"(?:music|song|gaana|media|गाना|म्यूजिक)\s*(play|pause|stop|resume|next|previous|prev|chalu|band|agla|pichla|चलाओ|बंद|अगला|पिछला)", low):
+        if re.search(r"(next|agla|अगला)", low):
+            _run(["input", "keyevent", "87"])
+            return "Ji Big Boss, agla gaana laga diya hai."
+        if re.search(r"(previous|prev|pichla|पिछला)", low):
+            _run(["input", "keyevent", "88"])
+            return "Ji Big Boss, pichla gaana chala diya hai."
+        _run(["input", "keyevent", "85"])
+        return "Ji Big Boss, media play/pause toggle kar diya hai."
+
+    # 7. Alarm & Timer
+    m_alarm = re.search(r"(?:alarm|अलार्म)\s*(?:set\s*karo|lagao|laga\s*do|set|लगाओ|लगा\s*दो)?\s*(?:for\s*|ka\s*|का\s*)?(\d{1,2})(?::(\d{2}))?\s*(am|pm)?", low)
+    if m_alarm:
+        hr = int(m_alarm.group(1))
+        mn = int(m_alarm.group(2) or 0)
+        ampm = (m_alarm.group(3) or "").lower()
+        if ampm == "pm" and hr < 12:
+            hr += 12
+        elif ampm == "am" and hr == 12:
+            hr = 0
+        _run([
+            "am", "start", "--user", "0",
+            "-a", "android.intent.action.SET_ALARM",
+            "--ei", "android.intent.extra.alarm.HOUR", str(hr),
+            "--ei", "android.intent.extra.alarm.MINUTES", str(mn),
+            "--ez", "android.intent.extra.alarm.SKIP_UI", "true",
+        ])
+        return f"Ji Big Boss, {hr:02d}:{mn:02d} ka alarm set kar diya hai."
+
+    m_timer = re.search(r"(?:timer|टाइमर)\s*(?:set\s*karo|lagao|laga\s*do|set|लगाओ|लगा\s*दो)?\s*(?:for\s*|ka\s*|का\s*)?(\d{1,3})\s*(minute|min|second|sec|मिनट|सेकंड)", low)
+    if m_timer:
+        val = int(m_timer.group(1))
+        unit = m_timer.group(2)
+        secs = val * 60 if unit.startswith(("min", "मिन")) else val
+        _run([
+            "am", "start", "--user", "0",
+            "-a", "android.intent.action.SET_TIMER",
+            "--ei", "android.intent.extra.alarm.LENGTH", str(secs),
+            "--ez", "android.intent.extra.alarm.SKIP_UI", "true",
+        ])
+        return f"Ji Big Boss, {val} {unit} ka timer chalu kar diya hai."
+
+    # 8. Direct Phone Call (Number OR Contact Name)
+    m_call_num = re.search(r"(?:call|dial|phone lagao|call karo|कॉल|फोन लगाओ)\s*(?:to\s*)?(\+?\d[\d\s-]{6,14}\d)", low)
+    if m_call_num:
+        num = re.sub(r"[\s-]+", "", m_call_num.group(1))
         _run(["am", "start", "--user", "0", "-a", "android.intent.action.DIAL", "-d", f"tel:{num}"])
         return f"Ji Big Boss, {num} par dialer khol diya hai."
 
-    # 6. WhatsApp Direct Message
-    m_wa = re.search(r"(?:whatsapp|व्हाट्सएप)\s+(?:par\s+|pe\s+|to\s+|पर\s+)?(\+?\d[\d\s-]{7,14}\d)\s+(?:ko\s+|को\s+)?(?:message|msg|bhejo|send|भेजो)?\s*[:\-]?\s*(.+)", cleaned, re.I)
-    if m_wa:
-        num = re.sub(r"[^\d]", "", m_wa.group(1))
-        if len(num) == 10:
-            num = "91" + num
-        msg = urllib.parse.quote(m_wa.group(2).strip())
-        _run(["am", "start", "--user", "0", "-a", "android.intent.action.VIEW", "-d", f"https://wa.me/{num}?text={msg}"])
-        return f"Ji Big Boss, WhatsApp par {num} ke liye message taiyar kar ke khol diya hai."
+    m_call_name = re.search(r"^(?:call|dial)\s+(?:to\s+)?([a-zA-Z\s]{2,25})$|^([a-zA-Z\s]{2,25})\s+(?:ko\s+)?(?:call lagao|call karo|phone lagao|call)$", low)
+    if m_call_name:
+        target_name = (m_call_name.group(1) or m_call_name.group(2) or "").strip()
+        cname, cnum = _lookup_contact(target_name)
+        if cnum:
+            clean_num = re.sub(r"[\s-]+", "", cnum)
+            _run(["am", "start", "--user", "0", "-a", "android.intent.action.DIAL", "-d", f"tel:{clean_num}"])
+            return f"Ji Big Boss, {cname} ({clean_num}) ko call lagane ke liye dialer khol diya hai."
+        return f"Big Boss, contacts mein '{target_name}' naam nahi mila (ya Termux:API ko Contacts permission dein)."
 
-    # 7. YouTube Play / Search
+    # 9. Direct SMS (Number OR Contact Name)
+    m_sms = re.search(r"^(?:sms|text\s*message)\s+(?:to\s+)?(.+?)\s*[:\-]\s*(.+)$|^(.+?)\s+(?:ko\s+)?(?:sms|text)\s+(?:bhejo|karo|send)\s*[:\-]?\s*(.+)$", cleaned, re.I)
+    if m_sms:
+        who = (m_sms.group(1) or m_sms.group(3) or "").strip()
+        body = (m_sms.group(2) or m_sms.group(4) or "").strip()
+        digits = re.sub(r"[\s-]+", "", who)
+        if re.fullmatch(r"\+?\d{7,15}", digits):
+            target_label, target_num = digits, digits
+        else:
+            cname, cnum = _lookup_contact(who)
+            if not cnum:
+                return f"Big Boss, SMS bhejne ke liye contacts mein '{who}' nahi mila."
+            target_label, target_num = cname, re.sub(r"[\s-]+", "", cnum)
+        enc_body = urllib.parse.quote(body)
+        _run(["am", "start", "--user", "0", "-a", "android.intent.action.SENDTO", "-d", f"smsto:{target_num}", "--es", "sms_body", body])
+        return f"Ji Big Boss, {target_label} ke liye SMS taiyar kar ke Messages khol diya hai."
+
+    # 10. WhatsApp Direct Message (Number OR Contact Name)
+    m_wa = re.search(r"(?:whatsapp|व्हाट्सएप)\s+(?:par\s+|pe\s+|to\s+|पर\s+)?(.+?)\s+(?:ko\s+|को\s+)?(?:message|msg|bhejo|send|भेजो)?\s*[:\-]\s*(.+)$|(?:whatsapp|व्हाट्सएप)\s+(?:par\s+|pe\s+|to\s+|पर\s+)?(\+?\d[\d\s-]{7,14}\d)\s+(?:ko\s+|को\s+)?(?:message|msg|bhejo|send|भेजो)?\s*(.+)$", cleaned, re.I)
+    if m_wa:
+        who = (m_wa.group(1) or m_wa.group(3) or "").strip()
+        raw_msg = (m_wa.group(2) or m_wa.group(4) or "").strip()
+        digits = re.sub(r"[^\d]", "", who)
+        if len(digits) >= 10:
+            num = ("91" + digits) if len(digits) == 10 else digits
+            label = num
+        else:
+            cname, cnum = _lookup_contact(who)
+            if not cnum:
+                return f"Big Boss, WhatsApp ke liye contacts mein '{who}' nahi mila."
+            c_digits = re.sub(r"[^\d]", "", cnum)
+            num = ("91" + c_digits) if len(c_digits) == 10 else c_digits
+            label = cname
+        msg = urllib.parse.quote(raw_msg)
+        _run(["am", "start", "--user", "0", "-a", "android.intent.action.VIEW", "-d", f"https://wa.me/{num}?text={msg}"])
+        return f"Ji Big Boss, WhatsApp par {label} ke liye message taiyar kar ke khol diya hai."
+
+    # 11. Google Maps Navigation
+    m_nav = re.search(r"(?:navigate\s+to|directions\s+to|rasta\s+dikhao)\s+(.+)|^(.+?)\s+(?:ka\s+rasta\s+dikhao|le\s+chalo|navigate\s+karo)$", cleaned, re.I)
+    if m_nav:
+        dest = (m_nav.group(1) or m_nav.group(2) or "").strip()
+        enc = urllib.parse.quote(dest)
+        _run(["am", "start", "--user", "0", "-a", "android.intent.action.VIEW", "-d", f"google.navigation:q={enc}"])
+        return f"Ji Big Boss, Google Maps par {dest} ka navigation start kar diya hai."
+
+    # 12. YouTube Play / Search
     m_yt = re.search(r"(?:(?:youtube|यूट्यूब|युटुब)\s+(?:par|pe|mein|me|पर|में)\s+(.+?)\s*(?:chalao|play karo|search karo|dikhao|lagao|चलाओ|दिखाओ|लगाओ)|play\s+(.+?)\s+on\s+youtube)", cleaned, re.I)
     if m_yt:
         q = (m_yt.group(1) or m_yt.group(2) or "").strip()
@@ -209,7 +335,7 @@ def execute_phone_action(user_text: str) -> str | None:
         _run(["am", "start", "--user", "0", "-a", "android.intent.action.VIEW", "-d", f"https://www.youtube.com/results?search_query={enc}"])
         return f"Ji Big Boss, YouTube par {q} search kar diya hai."
 
-    # 8. Google Search
+    # 13. Google Search
     m_gg = re.search(r"(?:(?:google|गूगल)\s+(?:par|pe|mein|me|पर|में)\s+(.+?)\s*(?:search karo|dhundo|batao|dikhao|खोजो|दिखाओ)|search\s+(.+?)\s+on\s+google)", cleaned, re.I)
     if m_gg:
         q = (m_gg.group(1) or m_gg.group(2) or "").strip()
@@ -217,19 +343,19 @@ def execute_phone_action(user_text: str) -> str | None:
         _run(["am", "start", "--user", "0", "-a", "android.intent.action.VIEW", "-d", f"https://www.google.com/search?q={enc}"])
         return f"Ji Big Boss, Google par {q} khol diya hai."
 
-    # 9. Quick Settings Panels
+    # 14. Quick Settings Panels
     if any(w in low for w in ("setting", "settings", "सेटिंग", "सेटिंग्स")):
         for k, action in SETTINGS_INTENTS.items():
             if k in low:
                 _run(["am", "start", "--user", "0", "-a", action])
                 return f"Ji Big Boss, {k.upper()} settings khol di hain."
 
-    # 10. Camera
+    # 15. Camera
     if re.search(r"(camera|selfie|photo khicho|कैमरा|सेल्फी|फोटो)", low) and re.search(r"(open|kholo|chalu|start|khicho|ओपन|खोलो|चालू|खींचो)", low):
         _run(["am", "start", "--user", "0", "-a", "android.media.action.IMAGE_CAPTURE"])
         return "Ji Big Boss, Camera open kar diya hai."
 
-    # 11. Open Any App (Handles English + Hindi + joined words like "ओपनयुटुब" or "openyoutube")
+    # 16. Open Any App
     m_open = (
         re.search(r"^(?:open|launch|start|ओपन)\s*(.+)$", low)
         or re.search(r"^(.+?)\s*(?:kholo|open karo|chalu karo|start karo|खोलो|ओपन करो|चालू करो)$", low)
