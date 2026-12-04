@@ -1,0 +1,40 @@
+{
+  "sessions": [
+    {
+      "id": "f89cae8c4d1e",
+      "title": "रोलेक्स",
+      "created_at": "04 Dec 2026, 08:33 PM",
+      "updated_at": "04 Dec 2026, 08:33 PM",
+      "messages": [
+        {
+          "role": "user",
+          "content": "रोलेक्स",
+          "time": "04 Dec 2026, 08:33 PM"
+        },
+        {
+          "role": "assistant",
+          "content": "Yes, Big Boss! Bataiye, kya hukm hai aapke liye? Aaj kya help karoon aapki? 🚀",
+          "time": "04 Dec 2026, 08:33 PM"
+        }
+      ]
+    },
+    {
+      "id": "73556ad3add0",
+      "title": "रोलेक्स",
+      "created_at": "04 Dec 2026, 08:24 PM",
+      "updated_at": "04 Dec 2026, 08:24 PM",
+      "messages": [
+        {
+          "role": "user",
+          "content": "रोलेक्स",
+          "time": "04 Dec 2026, 08:24 PM"
+        },
+        {
+          "role": "assistant",
+          "content": "Haan Big Boss, boliye! Aapka yeh personal AI assistant ROLEX hazir hai. \n\nAaj kya help chahiye aapko? Koi coding karni hai, padhai ke notes banane hain ya kisi aur task pe kaam karna hai? Bataiye, main poori tarah ready hoon! 🫡🔥",
+          "time": "04 Dec 2026, 08:24 PM"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "name": "rolex-ai",
+  "version": "1.0.0",
+  "description": "ROLEX Personal AI Assistant Android App",
+  "main": "index.js",
+  "dependencies": {
+    "@capacitor/android": "^6.1.2",
+    "@capacitor/cli": "^6.1.2",
+    "@capacitor/core": "^6.1.2"
+  }
+}
