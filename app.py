@@ -238,8 +238,14 @@ async def run_hard_update(request: web.Request) -> web.StreamResponse:
         await resp.write_eof()
 
         async def _restart_server():
-            await asyncio.sleep(0.8)
-            os.execv(sys.executable, [sys.executable] + sys.argv)
+            await asyncio.sleep(0.7)
+            subprocess.Popen(
+                ["bash", "-c", f"sleep 1.2 && cd {BASE_DIR} && {sys.executable} app.py > /dev/null 2>&1 &"],
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+                start_new_session=True,
+            )
+            os._exit(0)
 
         asyncio.create_task(_restart_server())
         return resp

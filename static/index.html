@@ -585,18 +585,40 @@
                 const keys = await caches.keys();
                 await Promise.all(keys.map(k => caches.delete(k)));
               }
-              setTimeout(() => {
+              const waitReady = async () => {
+                for (let i = 0; i < 20; i++) {
+                  await new Promise(r => setTimeout(r, 600));
+                  try {
+                    const ping = await fetch("/api/update/check?t=" + Date.now(), { cache: "no-store" });
+                    if (ping.ok) {
+                      window.location.href = window.location.pathname + "?v=" + Date.now();
+                      return;
+                    }
+                  } catch (e) {}
+                }
                 window.location.href = window.location.pathname + "?v=" + Date.now();
-              }, 1400);
+              };
+              waitReady();
             }
           }
         }
       } catch (err) {
         updBtn.textContent = "Restarting Core... 100%";
         updBarFill.style.width = "100%";
-        setTimeout(() => {
+        const waitReadyCatch = async () => {
+          for (let i = 0; i < 20; i++) {
+            await new Promise(r => setTimeout(r, 600));
+            try {
+              const ping = await fetch("/api/update/check?t=" + Date.now(), { cache: "no-store" });
+              if (ping.ok) {
+                window.location.href = window.location.pathname + "?v=" + Date.now();
+                return;
+              }
+            } catch (e) {}
+          }
           window.location.href = window.location.pathname + "?v=" + Date.now();
-        }, 1600);
+        };
+        waitReadyCatch();
       }
     };
     document.getElementById("clearHistoryBtn").onclick = async () => {
