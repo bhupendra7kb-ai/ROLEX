@@ -55,6 +55,7 @@ async def chat_stream(request: web.Request) -> web.StreamResponse:
         append_msg(sid, "assistant", auto_reply)
         await resp.write(f"data: {json.dumps({'type': 'chunk', 'text': auto_reply})}\n\n".encode("utf-8"))
         await resp.write(b'data: {"type": "done"}\n\n')
+        await resp.write_eof()
         return resp
 
     def worker():
