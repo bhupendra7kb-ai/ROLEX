@@ -158,9 +158,101 @@ async def tts_audio(request: web.Request) -> web.Response:
     except Exception:
         return web.Response(status=204)
 
+
+UPDATE_META = BASE_DIR / "data" / "update_meta.json"
+
+def _get_local_commit() -> str:
+    import subprocess
+    try:
+        return subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=str(BASE_DIR), stderr=subprocess.DEVNULL).decode().strip()
+    except Exception:
+        return ""
+
+def _read_meta() -> dict:
+    if UPDATE_META.exists():
+        try:
+            return json.loads(UPDATE_META.read_text(encoding="utf-8"))
+        except Exception:
+            pass
+    return {"last_updated": "Never"}
+
+async def check_update(request: web.Request) -> web.Response:
+    import subprocess
+    meta = _read_meta()
+    local_sha = _get_local_commit()
+    remote_sha = ""
+    try:
+        out = subprocess.check_output(
+            ["git", "ls-remote", "origin", "HEAD"],
+            cwd=str(BASE_DIR),
+            stderr=subprocess.DEVNULL,
+            timeout=8,
+        ).decode().strip()
+        if out:
+            remote_sha = out.split()[0]
+    except Exception:
+        pass
+    has_update = bool(remote_sha and local_sha and remote_sha != local_sha)
+    return web.json_response({
+        "has_update": has_update,
+        "local_sha": local_sha[:7],
+        "remote_sha": remote_sha[:7],
+        "last_updated": meta.get("last_updated", "Never"),
+    })
+
+async def run_hard_update(request: web.Request) -> web.StreamResponse:
+    import os, sys, shutil, subprocess
+    resp = web.StreamResponse(
+        status=200,
+        headers={
+            "Content-Type": "text/event-stream",
+            "Cache-Control": "no-cache",
+            "Connection": "keep-alive",
+        },
+    )
+    await resp.prepare(request)
+
+    async def send_pct(pct: int, msg: str, done: bool = False):
+        await resp.write(f"data: {json.dumps({"pct": pct, "msg": msg, "done": done})}\n\n".encode("utf-8"))
+
+    try:
+        await send_pct(15, "Connecting to ROLEX Cloud...")
+        await asyncio.sleep(0.25)
+        subprocess.run(["git", "fetch", "--all", "--prune"], cwd=str(BASE_DIR), check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+        await send_pct(45, "Downloading latest core & UI...")
+        await asyncio.sleep(0.25)
+        subprocess.run(["git", "reset", "--hard", "origin/main"], cwd=str(BASE_DIR), check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+        await send_pct(75, "Syncing Android & Web assets...")
+        www_ui = BASE_DIR / "android-app" / "www" / "index.html"
+        if UI_FILE.exists() and www_ui.parent.exists():
+            shutil.copy2(UI_FILE, www_ui)
+
+        await send_pct(90, "Clearing old cache & saving timestamp...")
+        now_str = datetime.now().strftime("%d %b %Y, %I:%M %p")
+        UPDATE_META.parent.mkdir(parents=True, exist_ok=True)
+        UPDATE_META.write_text(json.dumps({"last_updated": now_str, "sha": _get_local_commit()[:7]}), encoding="utf-8")
+
+        await send_pct(100, "Hard Update Complete! Restarting...", done=True)
+        await resp.write_eof()
+
+        async def _restart_server():
+            await asyncio.sleep(0.8)
+            os.execv(sys.executable, [sys.executable] + sys.argv)
+
+        asyncio.create_task(_restart_server())
+        return resp
+    except Exception as exc:
+        await send_pct(100, f"Update failed: {exc}", done=True)
+        await resp.write_eof()
+        return resp
+
 def create_app() -> web.Application:
     app = web.Application(client_max_size=25 * 1024 * 1024)
     app.router.add_get("/", home)
+    app.router.add_get("/api/update/check", check_update)
+    app.router.add_post("/api/update/now", run_hard_update)
     app.router.add_get("/api/sessions", get_sessions)
     app.router.add_delete("/api/sessions", clear_sessions)
     app.router.add_post("/api/chat-stream", chat_stream)
