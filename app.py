@@ -234,20 +234,22 @@ async def run_hard_update(request: web.Request) -> web.StreamResponse:
         UPDATE_META.parent.mkdir(parents=True, exist_ok=True)
         UPDATE_META.write_text(json.dumps({"last_updated": now_str, "sha": _get_local_commit()[:7]}), encoding="utf-8")
 
-        await send_pct(100, "Hard Update Complete! Restarting...", done=True)
+        import importlib
+        import core.brain as _cb
+        import core.phone_automator as _cp
+        importlib.reload(_cp)
+        importlib.reload(_cb)
+        global truncate_session_from, append_msg, ensure_session, load_sessions, save_sessions, stream_reply, execute_phone_action
+        truncate_session_from = _cb.truncate_session_from
+        append_msg = _cb.append_msg
+        ensure_session = _cb.ensure_session
+        load_sessions = _cb.load_sessions
+        save_sessions = _cb.save_sessions
+        stream_reply = _cb.stream_reply
+        execute_phone_action = _cp.execute_phone_action
+
+        await send_pct(100, "Hard Update Complete! Reloading UI...", done=True)
         await resp.write_eof()
-
-        async def _restart_server():
-            await asyncio.sleep(0.7)
-            subprocess.Popen(
-                ["bash", "-c", f"sleep 1.2 && cd {BASE_DIR} && {sys.executable} app.py > /dev/null 2>&1 &"],
-                stdout=subprocess.DEVNULL,
-                stderr=subprocess.DEVNULL,
-                start_new_session=True,
-            )
-            os._exit(0)
-
-        asyncio.create_task(_restart_server())
         return resp
     except Exception as exc:
         await send_pct(100, f"Update failed: {exc}", done=True)

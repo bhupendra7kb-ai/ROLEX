@@ -1,3 +1,5 @@
 data/uploads/
 *.zip
 *.log
+data/sessions.json
+data/update_meta.json
