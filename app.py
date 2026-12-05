@@ -53,7 +53,11 @@ async def chat_stream(request: web.Request) -> web.StreamResponse:
     auto_reply = execute_phone_action(message)
     if auto_reply:
         append_msg(sid, "assistant", auto_reply)
+        import core.phone_automator as _pa_mod
+        _launch_url = getattr(_pa_mod, "LAST_LAUNCH_URL", "")
         await resp.write(f"data: {json.dumps({'type': 'chunk', 'delta': auto_reply, 'text': auto_reply})}\n\n".encode("utf-8"))
+        if _launch_url:
+            await resp.write(f"data: {json.dumps({'type': 'open_url', 'url': _launch_url})}\n\n".encode("utf-8"))
         await resp.write(b'data: {"type": "done"}\n\n')
         await resp.write_eof()
         return resp

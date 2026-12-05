@@ -1,3 +1,4 @@
+LAST_LAUNCH_URL = ""
 import time
 import urllib.request
 import json
@@ -163,6 +164,45 @@ def execute_phone_action(user_text: str) -> str | None:
         return None
     cleaned = re.sub(r"^(?:hey|hi|hello|oye|ok|okay)?\s*(?:rolex|रोलेक्स)[,\s]*", "", raw, flags=re.I).strip()
     low = cleaned.lower()
+    # 12B. Universal App Open + Search + Play (YT Music, Spotify)
+    if re.search(r"(yt\s*mu[sz]i[ck]|you\s*tub[e]?\s*mu[sz]i[ck]|ytm|spot[i]?fy|यूट्यूब\s*म्यूजिक|वाईटी\s*म्यूजिक|स्पॉटिफाई)", low):
+        wants_play = bool(re.search(r"\b(play|bajao|chalao|chala|sunao|बजाओ|चलाओ|सुनाओ)\b", low))
+        q_clean = re.sub(
+            r"\b(?:yt\s*mu[sz]i[ck]|you\s*tub[e]?\s*mu[sz]i[ck]|ytm|spot[i]?fy|यूट्यूब\s*म्यूजिक|वाईटी\s*म्यूजिक|स्पॉटिफाई|"
+            r"par|per|pe|mein|me|on|in|ko|ka|ke|ki|and|aur|पर|में|को|और|"
+            r"open|kholo|khol|chalu\s*karo|chalu\s*kar|start|"
+            r"search\s*karo|search\s*kar|search|dhundo|batao|dikhao|खोजो|सर्च\s*करो|सर्च|"
+            r"play\s*karo|play\s*kar|play|bajao|chalao|chala|sunao|karo|kar|de|do|बजाओ|चलाओ|सुनाओ)\b",
+            " ",
+            cleaned,
+            flags=re.I
+        )
+        q_clean = re.sub(r"\s+", " ", q_clean).strip().strip("\"\'“”‘’")
+        is_spotify = bool(re.search(r"(spot[i]?fy|स्पॉटिफाई)", low))
+        if q_clean:
+            enc = urllib.parse.quote(q_clean)
+            if is_spotify:
+                _run(["am", "start", "--user", "0", "-a", "android.media.action.MEDIA_PLAY_FROM_SEARCH", "-p", "com.spotify.music", "--es", "query", q_clean])
+                return f"Ji Big Boss, Spotify par '{q_clean}' play kar diya hai."
+            ytm_pkg = "com.google.android.apps.youtube.music"
+            if wants_play:
+                vid_id = ""
+                try:
+                    req = urllib.request.Request(
+                        f"https://www.youtube.com/results?search_query={enc}",
+                        headers={"User-Agent": "Mozilla/5.0"}
+                    )
+                    html = urllib.request.urlopen(req, timeout=5).read().decode("utf-8", errors="ignore")
+                    ids = re.findall(r'"videoId":"([a-zA-Z0-9_-]{11})"', html)
+                    if ids:
+                        vid_id = ids[0]
+                except Exception:
+                    vid_id = ""
+                if vid_id:
+                    _run(["am", "start", "--user", "0", "-a", "android.intent.action.VIEW", "-p", ytm_pkg, "-d", f"https://music.youtube.com/watch?v={vid_id}"])
+                    return f"Ji Big Boss, YT Music par '{q_clean}' play kar diya hai."
+            _run(["am", "start", "--user", "0", "-a", "android.intent.action.VIEW", "-d", f"https://music.youtube.com/search?q={enc}"])
+            return f"Ji Big Boss, YT Music par '{q_clean}' search kar diya hai."
 
     # 1. Flashlight / Torch
     if re.search(r"(torchlight|flashlight|flash\s*light|torch|light|टॉर्च|फ्लैश|लाइट)", low) and re.search(r"(on|off|chalu|kholo|jalao|band|bujhao|karo|ऑन|ऑफ|चालू|बंद|जलाओ|बुझाओ)", low):
@@ -414,50 +454,6 @@ def execute_phone_action(user_text: str) -> str | None:
         enc = urllib.parse.quote(q)
         _run(["am", "start", "--user", "0", "-a", "android.intent.action.VIEW", "-d", f"https://www.youtube.com/results?search_query={enc}"])
         return f"Ji Big Boss, YouTube par {q} search kar diya hai."
-
-    # 12B. Universal App Open + Search + Play (YT Music, YouTube, Spotify)
-    if re.search(r"(yt\s*music|youtube\s*music|ytm|spotify|यूट्यूब\s*म्यूजिक|वाईटी\s*म्यूजिक|स्पॉटिफाई)", low):
-        wants_play = bool(re.search(r"\b(play|bajao|chalao|chala|sunao|बजाओ|चलाओ|सुनाओ)\b", low))
-        q_clean = re.sub(
-            r"\b(?:yt\s*music|youtube\s*music|ytm|spotify|यूट्यूब\s*म्यूजिक|वाईटी\s*म्यूजिक|स्पॉटिफाई|"
-            r"par|per|pe|mein|me|on|in|ko|ka|ke|ki|and|aur|पर|में|को|और|"
-            r"open|kholo|khol|chalu\s*karo|chalu\s*kar|start|"
-            r"search\s*karo|search\s*kar|search|dhundo|batao|dikhao|खोजो|सर्च\s*करो|सर्च|"
-            r"play\s*karo|play\s*kar|play|bajao|chalao|chala|sunao|karo|kar|de|do|बजाओ|चलाओ|सुनाओ)\b",
-            " ",
-            cleaned,
-            flags=re.I
-        )
-        q_clean = re.sub(r"\s+", " ", q_clean).strip().strip("\"\'“”‘’")
-        is_spotify = bool(re.search(r"(spotify|स्पॉटिफाई)", low))
-        if q_clean:
-            enc = urllib.parse.quote(q_clean)
-            if is_spotify:
-                _run(["am", "start", "--user", "0", "-a", "android.media.action.MEDIA_PLAY_FROM_SEARCH", "-p", "com.spotify.music", "--es", "query", q_clean])
-                return f"Ji Big Boss, Spotify par '{q_clean}' play kar diya hai."
-            ytm_pkg = "com.google.android.apps.youtube.music"
-            if wants_play:
-                vid_id = ""
-                try:
-                    req = urllib.request.Request(
-                        f"https://www.youtube.com/results?search_query={enc}",
-                        headers={"User-Agent": "Mozilla/5.0"}
-                    )
-                    html = urllib.request.urlopen(req, timeout=5).read().decode("utf-8", errors="ignore")
-                    ids = re.findall(r'"videoId":"([a-zA-Z0-9_-]{11})"', html)
-                    if ids:
-                        vid_id = ids[0]
-                except Exception:
-                    vid_id = ""
-                if vid_id:
-                    _run(["am", "start", "--user", "0", "-a", "android.intent.action.VIEW", "-p", ytm_pkg, "-d", f"https://music.youtube.com/watch?v={vid_id}"])
-                else:
-                    _run(["am", "start", "--user", "0", "-a", "android.media.action.MEDIA_PLAY_FROM_SEARCH", "-p", ytm_pkg, "--es", "query", q_clean])
-                time.sleep(2.2)
-                _run(["input", "keyevent", "126"])
-                return f"Ji Big Boss, YT Music par '{q_clean}' play kar diya hai."
-            _run(["am", "start", "--user", "0", "-a", "android.intent.action.VIEW", "-p", ytm_pkg, "-d", f"https://music.youtube.com/search?q={enc}"])
-            return f"Ji Big Boss, YT Music par '{q_clean}' search kar diya hai."
 
     # 13. Google Search
     m_gg = re.search(r"(?:(?:google|गूगल)\s+(?:par|pe|mein|me|पर|में)\s+(.+?)\s*(?:search karo|dhundo|batao|dikhao|खोजो|दिखाओ)|search\s+(.+?)\s+on\s+google)", cleaned, re.I)

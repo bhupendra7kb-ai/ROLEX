@@ -577,6 +577,7 @@
           for (const line of lines) {
             if (!line.startsWith("data: ")) continue;
             const ev = JSON.parse(line.slice(6));
+if (ev && ev.type === 'open_url' && ev.url) { const _a = document.createElement('a'); _a.href = ev.url; _a.target = '_blank'; _a.rel = 'noopener'; document.body.appendChild(_a); _a.click(); _a.remove(); }
             const pct = ev.pct || 0;
             updBarFill.style.width = pct + "%";
             updBtn.textContent = `${ev.msg || "Updating..."} (${pct}%)`;
@@ -939,6 +940,7 @@
           for (const pkt of parts) {
             if (!pkt.startsWith("data: ")) continue;
             const payload = JSON.parse(pkt.slice(6));
+if (payload && payload.type === 'open_url' && payload.url) { const _a = document.createElement('a'); _a.href = payload.url; _a.target = '_blank'; _a.rel = 'noopener'; document.body.appendChild(_a); _a.click(); _a.remove(); }
             if (payload.session_id) sessionId = payload.session_id;
             if (payload.delta) {
               acc += payload.delta;
@@ -1293,6 +1295,7 @@
             for (const pkt of pkts) {
               if (!pkt.startsWith("data:")) continue;
               const obj = JSON.parse(pkt.slice(5).trim());
+if (obj && obj.type === 'open_url' && obj.url) { const _a = document.createElement('a'); _a.href = obj.url; _a.target = '_blank'; _a.rel = 'noopener'; document.body.appendChild(_a); _a.click(); _a.remove(); }
               if (obj.session_id && typeof sessionId !== "undefined") sessionId = obj.session_id;
               if (obj.delta) {
                 acc += obj.delta;
@@ -1863,6 +1866,7 @@
                     const d = c.slice(5).trim();
                     if (!d || d === "[DONE]") continue;
                     const obj = JSON.parse(d);
+if (obj && obj.type === 'open_url' && obj.url) { const _a = document.createElement('a'); _a.href = obj.url; _a.target = '_blank'; _a.rel = 'noopener'; document.body.appendChild(_a); _a.click(); _a.remove(); }
                     if (obj.delta) full += obj.delta;
                   }
                 }
