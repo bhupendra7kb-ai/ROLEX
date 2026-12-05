@@ -266,6 +266,23 @@
   }
 </style>
 
+<style id="rolex-live-in-history-style">
+  #rolexHistoryLiveWrap {
+    padding: 10px 12px 6px 12px;
+    border-bottom: 1px solid rgba(148, 165, 184, 0.2);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  #rolexHistoryLiveWrap > button {
+    width: 100% !important;
+    justify-content: center !important;
+    border-radius: 12px !important;
+    padding: 10px 14px !important;
+    font-weight: 600 !important;
+  }
+</style>
+
 </head>
 <body>
   <header>
@@ -2387,6 +2404,56 @@ if (obj && obj.type === 'open_url' && obj.url) { const _a = document.createEleme
     setTimeout(initRcBubble, 400);
   }
   setTimeout(initRcBubble, 1500);
+})();
+</script>
+
+<script id="rolex-live-in-history-script">
+(function() {
+  function moveLiveButton() {
+    if (document.getElementById("rolexHistoryLiveWrap")) return;
+
+    const liveBtn =
+      document.getElementById("liveBtn") ||
+      document.getElementById("liveModeBtn") ||
+      Array.from(document.querySelectorAll("button")).find(b =>
+        /live/i.test((b.id || "") + " " + (b.title || "") + " " + (b.getAttribute("aria-label") || "") + " " + (b.textContent || ""))
+        && !b.closest("#liveOverlay")
+      );
+
+    const historyPanel =
+      document.getElementById("historyDrawer") ||
+      document.getElementById("historyPanel") ||
+      document.getElementById("sidebar") ||
+      document.getElementById("drawer") ||
+      document.querySelector(".drawer, .sidebar, .history-panel, aside");
+
+    if (!liveBtn || !historyPanel) return;
+
+    const wrap = document.createElement("div");
+    wrap.id = "rolexHistoryLiveWrap";
+    wrap.appendChild(liveBtn);
+
+    const header = historyPanel.querySelector(".drawer-header, .sidebar-header, .history-header, header");
+    if (header && header.parentNode === historyPanel) {
+      header.insertAdjacentElement("afterend", wrap);
+    } else {
+      historyPanel.insertBefore(wrap, historyPanel.firstChild);
+    }
+
+    // Live Mode tap karne par history panel band ho jaye
+    liveBtn.addEventListener("click", () => {
+      historyPanel.classList.remove("open", "active", "show");
+      const backdrop = document.getElementById("drawerBackdrop") || document.querySelector(".drawer-backdrop, .backdrop");
+      if (backdrop) backdrop.classList.remove("open", "active", "show");
+    });
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", () => setTimeout(moveLiveButton, 250));
+  } else {
+    setTimeout(moveLiveButton, 250);
+  }
+  setTimeout(moveLiveButton, 1000);
 })();
 </script>
 
