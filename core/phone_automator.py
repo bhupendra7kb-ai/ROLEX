@@ -413,6 +413,28 @@ def execute_phone_action(user_text: str) -> str | None:
         _run(["am", "start", "--user", "0", "-a", "android.intent.action.VIEW", "-d", f"https://www.youtube.com/results?search_query={enc}"])
         return f"Ji Big Boss, YouTube par {q} search kar diya hai."
 
+    # 12B. Universal App Open + Search + Play (YT Music, YouTube, Spotify, etc.)
+    if re.search(r"(yt\s*music|youtube\s*music|ytm|spotify|यूट्यूब\s*म्यूजिक|वाईटी\s*म्यूजिक|स्पॉटिफाई)", low):
+        q_clean = re.sub(
+            r"\b(?:yt\s*music|youtube\s*music|ytm|spotify|यूट्यूब\s*म्यूजिक|वाईटी\s*म्यूजिक|स्पॉटिफाई|"
+            r"par|per|pe|mein|me|on|in|ko|ka|ke|ki|पर|में|को|"
+            r"open|kholo|khol|chalu\s*karo|chalu\s*kar|start|"
+            r"search\s*karo|search\s*kar|search|dhundo|batao|dikhao|खोजो|सर्च\s*करो|सर्च|"
+            r"play\s*karo|play\s*kar|play|bajao|chalao|chala|sunao|बजाओ|चलाओ|सुनाओ)\b",
+            " ",
+            cleaned,
+            flags=re.I
+        )
+        q_clean = re.sub(r"\s+", " ", q_clean).strip().strip("\"\'“”‘’")
+        is_spotify = bool(re.search(r"(spotify|स्पॉटिफाई)", low))
+        if q_clean:
+            enc = urllib.parse.quote(q_clean)
+            if is_spotify:
+                _run(["am", "start", "--user", "0", "-a", "android.media.action.MEDIA_PLAY_FROM_SEARCH", "-p", "com.spotify.music", "--es", "query", q_clean])
+                return f"Ji Big Boss, Spotify par '{q_clean}' play kar diya hai."
+            _run(["am", "start", "--user", "0", "-a", "android.intent.action.VIEW", "-d", f"https://music.youtube.com/search?q={enc}"])
+            return f"Ji Big Boss, YT Music par '{q_clean}' search kar diya hai."
+
     # 13. Google Search
     m_gg = re.search(r"(?:(?:google|गूगल)\s+(?:par|pe|mein|me|पर|में)\s+(.+?)\s*(?:search karo|dhundo|batao|dikhao|खोजो|दिखाओ)|search\s+(.+?)\s+on\s+google)", cleaned, re.I)
     if m_gg:
