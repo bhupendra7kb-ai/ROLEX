@@ -313,25 +313,22 @@
 </style>
 
 <style id="rolex-center-cmd-bubble-style">
-  @keyframes rolexBubbleMidFloat {
-    0%, 100% {
-      transform: translate3d(-50%, 0px, 0);
-    }
-    50% {
-      transform: translate3d(-50%, -6px, 0);
-    }
-  }
-
-  .rolex-bubble-bottom-mid {
+  .rolex-bubble-draggable {
     position: fixed !important;
-    left: 50% !important;
     right: auto !important;
-    bottom: 24px !important;
     top: auto !important;
     margin: 0 !important;
-    z-index: 40 !important;
-    will-change: transform;
-    animation: rolexBubbleMidFloat 2.8s ease-in-out infinite !important;
+    z-index: 45 !important;
+    animation: none !important;
+    will-change: left, bottom, transform;
+    touch-action: none !important;
+    user-select: none !important;
+    -webkit-user-select: none !important;
+    cursor: grab !important;
+  }
+
+  .rolex-bubble-draggable.is-dragging {
+    cursor: grabbing !important;
   }
 </style>
 
@@ -2711,6 +2708,17 @@ if (obj && obj.type === 'open_url' && obj.url) { const _a = document.createEleme
 
 <script id="rolex-center-cmd-bubble-script">
 (function() {
+  let boundBubble = null;
+  let hasInitialPlaced = false;
+  let userMoved = false;
+  let dragging = false;
+  let movedDistance = 0;
+  let startX = 0;
+  let startY = 0;
+  let startLeft = 0;
+  let startBottom = 24;
+  let suppressNextClick = false;
+
   function isTopOrHistory(el) {
     if (!el) return true;
     if (el.closest("header, nav, .top-bar, .app-header, .header, #historyPanel, .history-panel, .history-drawer, [class*='history']")) return true;
@@ -2739,49 +2747,174 @@ if (obj && obj.type === 'open_url' && obj.url) { const _a = document.createEleme
     return null;
   }
 
-  function snapBubbleNow() {
-    const b = findCmdBubble();
-    document.querySelectorAll(".rolex-bubble-bottom-mid").forEach(el => {
-      if (el !== b) el.classList.remove("rolex-bubble-bottom-mid");
-    });
-    if (b) {
-      b.style.setProperty("left", "50%", "important");
-      b.style.setProperty("right", "auto", "important");
-      b.style.setProperty("bottom", "24px", "important");
-      b.style.setProperty("top", "auto", "important");
-      b.style.setProperty("position", "fixed", "important");
-      b.classList.add("rolex-bubble-bottom-mid");
+  function clampCoords(leftPx, bottomPx, el) {
+    const rect = el.getBoundingClientRect();
+    const w = rect.width || 60;
+    const h = rect.height || 60;
+    const maxLeft = Math.max(12, window.innerWidth - w - 12);
+    const maxBottom = Math.max(12, window.innerHeight - h - 12);
+    const clampedLeft = Math.min(maxLeft, Math.max(12, leftPx));
+    const clampedBottom = Math.min(maxBottom, Math.max(12, bottomPx));
+    return { left: clampedLeft, bottom: clampedBottom };
+  }
+
+  function applyPos(el, leftPx, bottomPx) {
+    const c = clampCoords(leftPx, bottomPx, el);
+    el.style.setProperty("position", "fixed", "important");
+    el.style.setProperty("left", c.left + "px", "important");
+    el.style.setProperty("bottom", c.bottom + "px", "important");
+    el.style.setProperty("right", "auto", "important");
+    el.style.setProperty("top", "auto", "important");
+    el.style.setProperty("transform", "none", "important");
+    el.dataset.rolexLeft = String(c.left);
+    el.dataset.rolexBottom = String(c.bottom);
+  }
+
+  function placeInitialBottomMid(el) {
+    const rect = el.getBoundingClientRect();
+    const w = rect.width || 60;
+    const midLeft = (window.innerWidth - w) / 2;
+    applyPos(el, midLeft, 24);
+    hasInitialPlaced = true;
+  }
+
+  function onPointerDown(e) {
+    if (!boundBubble || !e.target || !boundBubble.contains(e.target)) return;
+    if (e.button !== undefined && e.button !== 0 && e.pointerType === "mouse") return;
+    dragging = true;
+    movedDistance = 0;
+    startX = e.clientX;
+    startY = e.clientY;
+
+    const curLeft = parseFloat(boundBubble.dataset.rolexLeft);
+    const curBottom = parseFloat(boundBubble.dataset.rolexBottom);
+    if (!Number.isNaN(curLeft) && !Number.isNaN(curBottom)) {
+      startLeft = curLeft;
+      startBottom = curBottom;
+    } else {
+      const r = boundBubble.getBoundingClientRect();
+      startLeft = r.left;
+      startBottom = window.innerHeight - r.bottom;
+    }
+
+    boundBubble.classList.add("is-dragging");
+    if (boundBubble.setPointerCapture && e.pointerId !== undefined) {
+      try { boundBubble.setPointerCapture(e.pointerId); } catch (_) {}
     }
   }
 
-  function snapBurst() {
-    snapBubbleNow();
-    requestAnimationFrame(snapBubbleNow);
-    setTimeout(snapBubbleNow, 50);
-    setTimeout(snapBubbleNow, 200);
+  function onPointerMove(e) {
+    if (!dragging || !boundBubble) return;
+    const dx = e.clientX - startX;
+    const dy = e.clientY - startY;
+    movedDistance = Math.hypot(dx, dy);
+    if (movedDistance > 3) {
+      userMoved = true;
+      if (e.cancelable) e.preventDefault();
+      applyPos(boundBubble, startLeft + dx, startBottom - dy);
+    }
   }
+
+  function onPointerUp(e) {
+    if (!dragging || !boundBubble) return;
+    dragging = false;
+    boundBubble.classList.remove("is-dragging");
+    if (boundBubble.releasePointerCapture && e.pointerId !== undefined) {
+      try { boundBubble.releasePointerCapture(e.pointerId); } catch (_) {}
+    }
+    if (movedDistance > 6) {
+      suppressNextClick = true;
+      setTimeout(() => { suppressNextClick = false; }, 120);
+    }
+  }
+
+  function attachBubble(el) {
+    if (boundBubble === el) return;
+    detachBubble();
+    boundBubble = el;
+    hasInitialPlaced = false;
+    userMoved = false;
+    boundBubble.classList.add("rolex-bubble-draggable");
+    boundBubble.addEventListener("pointerdown", onPointerDown);
+    window.addEventListener("pointermove", onPointerMove, { passive: false });
+    window.addEventListener("pointerup", onPointerUp);
+    window.addEventListener("pointercancel", onPointerUp);
+    requestAnimationFrame(() => {
+      if (boundBubble && !hasInitialPlaced && !userMoved) {
+        placeInitialBottomMid(boundBubble);
+      }
+    });
+  }
+
+  function detachBubble() {
+    if (!boundBubble) return;
+    boundBubble.removeEventListener("pointerdown", onPointerDown);
+    window.removeEventListener("pointermove", onPointerMove);
+    window.removeEventListener("pointerup", onPointerUp);
+    window.removeEventListener("pointercancel", onPointerUp);
+    boundBubble.classList.remove("rolex-bubble-draggable", "is-dragging");
+    boundBubble = null;
+  }
+
+  function syncBubble() {
+    const b = findCmdBubble();
+    if (!b) {
+      detachBubble();
+      hasInitialPlaced = false;
+      userMoved = false;
+      return;
+    }
+    attachBubble(b);
+    if (!userMoved && !hasInitialPlaced) {
+      placeInitialBottomMid(b);
+    } else if (userMoved) {
+      const l = parseFloat(b.dataset.rolexLeft);
+      const bm = parseFloat(b.dataset.rolexBottom);
+      if (!Number.isNaN(l) && !Number.isNaN(bm)) {
+        applyPos(b, l, bm);
+      }
+    }
+  }
+
+  document.addEventListener("click", (e) => {
+    if (suppressNextClick && boundBubble && e.target && boundBubble.contains(e.target)) {
+      e.preventDefault();
+      e.stopPropagation();
+      return;
+    }
+    setTimeout(syncBubble, 40);
+  }, true);
 
   const domObs = new MutationObserver((mutations) => {
     for (let i = 0; i < mutations.length; i++) {
       if (mutations[i].addedNodes && mutations[i].addedNodes.length > 0) {
-        snapBurst();
+        syncBubble();
         break;
       }
     }
   });
 
-  function startWatching() {
-    snapBurst();
-    if (document.body) {
-      domObs.observe(document.body, { childList: true, subtree: true });
+  window.addEventListener("resize", () => {
+    if (boundBubble) {
+      const l = parseFloat(boundBubble.dataset.rolexLeft);
+      const bm = parseFloat(boundBubble.dataset.rolexBottom);
+      if (!Number.isNaN(l) && !Number.isNaN(bm)) {
+        applyPos(boundBubble, l, bm);
+      } else if (!userMoved) {
+        placeInitialBottomMid(boundBubble);
+      }
     }
-  }
+  });
 
-  document.addEventListener("pointerup", snapBurst, true);
-  document.addEventListener("click", snapBurst, true);
-  window.addEventListener("resize", snapBurst);
-  if (document.readyState !== "loading") startWatching();
-  else document.addEventListener("DOMContentLoaded", startWatching);
+  if (document.readyState !== "loading") {
+    syncBubble();
+    if (document.body) domObs.observe(document.body, { childList: true, subtree: true });
+  } else {
+    document.addEventListener("DOMContentLoaded", () => {
+      syncBubble();
+      if (document.body) domObs.observe(document.body, { childList: true, subtree: true });
+    });
+  }
 })();
 </script>
 
