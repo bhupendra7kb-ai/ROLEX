@@ -270,18 +270,19 @@
   #rolexHistoryLiveWrap {
     position: relative !important;
     width: 100% !important;
-    padding: 10px 14px 8px 14px !important;
+    padding: 8px 14px 10px 14px !important;
     margin: 0 !important;
-    border-bottom: 1px solid rgba(148, 165, 184, 0.22) !important;
     display: flex !important;
     align-items: center !important;
     justify-content: center !important;
     box-sizing: border-box !important;
-    z-index: 5 !important;
+    z-index: 20 !important;
   }
   #rolexHistoryLiveWrap button,
+  #rolexHistoryLiveWrap a,
   #rolexHistoryLiveWrap > * {
     position: static !important;
+    inset: auto !important;
     top: auto !important;
     bottom: auto !important;
     left: auto !important;
@@ -2426,22 +2427,58 @@ if (obj && obj.type === 'open_url' && obj.url) { const _a = document.createEleme
 
 <script id="rolex-live-in-history-script">
 (function() {
-  function placeLiveInMenu() {
-    const liveBtn =
-      document.getElementById("liveBtn") ||
-      document.getElementById("liveModeBtn") ||
-      Array.from(document.querySelectorAll("button, a, div")).find(el => {
-        if (el.closest("#liveOverlay") || el.id === "rolexRcBubble") return false;
-        const txt = (el.textContent || "").trim();
-        const meta = ((el.id || "") + " " + (el.className || "") + " " + (el.title || "")).toLowerCase();
-        return (/^live$/i.test(txt) || /⚡\s*live/i.test(txt) || /livebtn|livemode/i.test(meta)) && el.children.length <= 3;
-      });
+  function findLiveButton() {
+    const byId = document.getElementById("liveBtn") || document.getElementById("liveModeBtn");
+    if (byId && !byId.closest("#liveOverlay")) return byId;
 
-    const panel =
-      document.querySelector(".drawer, .sidebar, .menu-drawer, .history-drawer, #drawer, #menuDrawer, #historyDrawer, aside") ||
-      Array.from(document.querySelectorAll("div, aside, nav")).find(el => /ROLEX Menu/i.test(el.textContent || "") && el.offsetWidth > 150 && el.offsetWidth < window.innerWidth);
+    return Array.from(document.querySelectorAll("button, a, div")).find(el => {
+      if (!el || el.closest("#liveOverlay") || el.id === "rolexRcBubble" || el.id === "rolexHistoryLiveWrap") return false;
+      if (el.closest("#rolexHistoryLiveWrap")) return false;
+      const txt = (el.textContent || "").trim();
+      const meta = ((el.id || "") + " " + (el.className || "") + " " + (el.title || "")).toLowerCase();
+      const hasLiveWord = /^⚡?\s*live$/i.test(txt) || /livebtn|livemode/i.test(meta);
+      return hasLiveWord && el.children.length <= 4;
+    });
+  }
 
-    if (!liveBtn || !panel) return;
+  function findDateTimeAnchor() {
+    const candidates = Array.from(document.querySelectorAll("*")).filter(el => {
+      if (!el || el.id === "rolexHistoryLiveWrap" || el.closest("#rolexHistoryLiveWrap")) return false;
+      if (el.children.length > 0) return false;
+      const txt = (el.textContent || "").trim();
+      return /last updated/i.test(txt) || /\d{1,2}\s+(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)\s+\d{4}/i.test(txt);
+    });
+    return candidates[0] || null;
+  }
+
+  function placeUnderDate() {
+    const liveBtn = findLiveButton();
+    if (!liveBtn) return;
+
+    const dateEl = findDateTimeAnchor();
+    let targetParent = null;
+    let insertAfterNode = null;
+
+    if (dateEl) {
+      let cur = dateEl;
+      while (cur && cur.parentElement && cur.parentElement !== document.body) {
+        const pEl = cur.parentElement;
+        const rect = pEl.getBoundingClientRect();
+        const hasMenuText = /ROLEX Menu|Update Now|CHAT HISTORY/i.test(pEl.textContent || "");
+        if (hasMenuText && rect.width > 120) {
+          targetParent = pEl;
+          insertAfterNode = cur;
+          break;
+        }
+        cur = pEl;
+      }
+      if (!targetParent && dateEl.parentElement) {
+        targetParent = dateEl.parentElement;
+        insertAfterNode = dateEl;
+      }
+    }
+
+    if (!targetParent) return;
 
     let wrap = document.getElementById("rolexHistoryLiveWrap");
     if (!wrap) {
@@ -2453,32 +2490,36 @@ if (obj && obj.type === 'open_url' && obj.url) { const _a = document.createEleme
       wrap.appendChild(liveBtn);
     }
 
-    if (wrap.parentElement !== panel) {
-      const header = panel.querySelector(".drawer-header, .menu-header, .sidebar-header, header");
-      if (header && header.parentElement === panel) {
-        header.insertAdjacentElement("afterend", wrap);
-      } else {
-        panel.insertBefore(wrap, panel.firstChild);
+    if (insertAfterNode && insertAfterNode.parentElement === targetParent) {
+      if (insertAfterNode.nextElementSibling !== wrap) {
+        insertAfterNode.insertAdjacentElement("afterend", wrap);
       }
+    } else if (wrap.parentElement !== targetParent) {
+      targetParent.appendChild(wrap);
     }
 
-    if (!liveBtn.dataset.rolexMenuBound) {
-      liveBtn.dataset.rolexMenuBound = "1";
+    if (!liveBtn.dataset.rolexLiveCloseBound) {
+      liveBtn.dataset.rolexLiveCloseBound = "1";
       liveBtn.addEventListener("click", () => {
-        panel.classList.remove("open", "active", "show", "visible");
-        const backdrop = document.querySelector(".drawer-backdrop, .backdrop, .overlay-backdrop, #backdrop, #drawerBackdrop");
-        if (backdrop) backdrop.classList.remove("open", "active", "show", "visible");
+        let pNode = targetParent;
+        for (let i = 0; i < 4 && pNode && pNode !== document.body; i++) {
+          pNode.classList.remove("open", "active", "show", "visible");
+          pNode = pNode.parentElement;
+        }
+        document.querySelectorAll(".drawer-backdrop, .backdrop, .overlay-backdrop, #backdrop, #drawerBackdrop").forEach(b => {
+          b.classList.remove("open", "active", "show", "visible");
+        });
       });
     }
   }
 
   if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", () => setTimeout(placeLiveInMenu, 250));
+    document.addEventListener("DOMContentLoaded", () => setTimeout(placeUnderDate, 200));
   } else {
-    setTimeout(placeLiveInMenu, 250);
+    setTimeout(placeUnderDate, 200);
   }
-  setTimeout(placeLiveInMenu, 1000);
-  setInterval(placeLiveInMenu, 2000);
+  setTimeout(placeUnderDate, 800);
+  setInterval(placeUnderDate, 1500);
 })();
 </script>
 
