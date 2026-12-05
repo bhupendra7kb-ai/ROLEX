@@ -313,7 +313,7 @@
 </style>
 
 <style id="rolex-center-cmd-bubble-style">
-  @keyframes rolexBubbleBottomMidFloat {
+  @keyframes rolexBubbleMidFloat {
     0%, 100% {
       transform: translate3d(-50%, 0px, 0);
     }
@@ -328,9 +328,10 @@
     right: auto !important;
     bottom: 24px !important;
     top: auto !important;
-    z-index: 30 !important;
+    margin: 0 !important;
+    z-index: 35 !important;
     will-change: transform;
-    animation: rolexBubbleBottomMidFloat 2.8s ease-in-out infinite !important;
+    animation: rolexBubbleMidFloat 2.8s ease-in-out infinite !important;
   }
 </style>
 
@@ -2710,53 +2711,55 @@ if (obj && obj.type === 'open_url' && obj.url) { const _a = document.createEleme
 
 <script id="rolex-center-cmd-bubble-script">
 (function() {
-  let timer = null;
-
-  function isHeaderOrTop(el) {
+  function isTopArea(el) {
     if (!el) return true;
     if (el.closest("header, nav, .top-bar, .app-header, .header")) return true;
     const r = el.getBoundingClientRect();
     return r.top < 110;
   }
 
-  function locateCmdBubble() {
-    const direct = document.querySelector(
+  function findBubble() {
+    const known = document.querySelector(
       "#rolexCmdBubble, #commandBubble, .rolex-cmd-bubble, .command-bubble, .rc-floating-bubble, .floating-bubble"
     );
-    if (direct && !isHeaderOrTop(direct)) return direct;
+    if (known && !isTopArea(known)) return known;
 
-    const els = document.querySelectorAll("button, div, [role='button']");
-    for (let i = 0; i < els.length; i++) {
-      const el = els[i];
-      if (!el || el.id === "rolexMiniModeBtn" || isHeaderOrTop(el)) continue;
-      const meta = ((el.id || "") + " " + (el.className || "") + " " + (el.getAttribute("title") || "") + " " + (el.getAttribute("aria-label") || "")).toLowerCase();
-      if (/bubble|floating|rc-?btn|cmd-?icon/i.test(meta)) {
+    const nodes = document.querySelectorAll("button, div, [role='button']");
+    for (let i = 0; i < nodes.length; i++) {
+      const el = nodes[i];
+      if (!el || el.id === "rolexMiniModeBtn" || isTopArea(el)) continue;
+      const info = ((el.id || "") + " " + (el.className || "") + " " + (el.getAttribute("title") || "") + " " + (el.getAttribute("aria-label") || "")).toLowerCase();
+      if (/bubble|floating|rc-?btn|cmd-?icon/i.test(info)) {
         return el;
       }
     }
     return null;
   }
 
-  function applyCenter() {
-    timer = null;
-    const bubble = locateCmdBubble();
+  function placeNow() {
+    const b = findBubble();
     document.querySelectorAll(".rolex-bubble-bottom-mid").forEach(el => {
-      if (el !== bubble) el.classList.remove("rolex-bubble-bottom-mid");
+      if (el !== b) el.classList.remove("rolex-bubble-bottom-mid");
     });
-    if (bubble) {
-      bubble.classList.add("rolex-bubble-bottom-mid");
+    if (b) {
+      b.classList.add("rolex-bubble-bottom-mid");
     }
   }
 
-  function schedule() {
-    if (timer) return;
-    timer = setTimeout(applyCenter, 100);
+  function burstPlace() {
+    placeNow();
+    requestAnimationFrame(placeNow);
+    setTimeout(placeNow, 40);
+    setTimeout(placeNow, 150);
+    setTimeout(placeNow, 350);
   }
 
-  document.addEventListener("click", schedule, true);
-  window.addEventListener("load", schedule);
-  if (document.readyState !== "loading") schedule();
-  else document.addEventListener("DOMContentLoaded", schedule);
+  document.addEventListener("pointerup", burstPlace, true);
+  document.addEventListener("click", burstPlace, true);
+  window.addEventListener("resize", burstPlace);
+  window.addEventListener("load", burstPlace);
+  if (document.readyState !== "loading") burstPlace();
+  else document.addEventListener("DOMContentLoaded", burstPlace);
 })();
 </script>
 
