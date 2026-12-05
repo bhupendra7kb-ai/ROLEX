@@ -333,13 +333,13 @@ def execute_phone_action(user_text: str) -> str | None:
 # 10. WhatsApp Direct Message (Number OR Contact Name - Any Order)
     wa_clean = re.sub(r"\s+(?:bhejo|bhej\s*do|send\s*karo|send|karo|भेजो|भेज\s*दो)$", "", cleaned, flags=re.I).strip()
     m_wa = re.search(
-        r"(?:whatsapp|व्हाट्सएप)\s+(?:par\s+|pe\s+|to\s+|पर\s+)?(.+?)\s+(?:ko\s+|को\s+)(?:message\s+|msg\s+|bhejo\s+|send\s+|भेजो\s+)?[:\-]?\s*(.+)$"
-        r"|(?:whatsapp|व्हाट्सएप)\s+(?:par\s+|pe\s+|to\s+|पर\s+)?(\+?\d[\d\s-]{7,14}\d)\s+(?:ko\s+|को\s+)?(?:message\s+|msg\s+|bhejo\s+|send\s+|भेजो\s+)?[:\-]?\s*(.+)$",
+        r"(?:whatsapp|व्हाट्सएप)\s+(?:par\s+|per\s+|pe\s+|to\s+|पर\s+)?(.+?)\s+(?:ko\s+|को\s+)(?:message\s+|msg\s+|bhejo\s+|send\s+|भेजो\s+)?[:\-]?\s*(.+)$"
+        r"|(?:whatsapp|व्हाट्सएप)\s+(?:par\s+|per\s+|pe\s+|to\s+|पर\s+)?(\+?\d[\d\s-]{7,14}\d)\s+(?:ko\s+|को\s+)?(?:message\s+|msg\s+|bhejo\s+|send\s+|भेजो\s+)?[:\-]?\s*(.+)$",
         wa_clean,
         re.I,
     )
     if m_wa:
-        who = (m_wa.group(1) or m_wa.group(3) or "").strip()
+        who = re.sub(r"^(?:par|per|pe|to|पर)\s+", "", (m_wa.group(1) or m_wa.group(3) or "").strip(), flags=re.I)
         raw_msg = (m_wa.group(2) or m_wa.group(4) or "").strip()
         digits = re.sub(r"[^\d]", "", who)
         if len(digits) >= 10:
