@@ -226,6 +226,46 @@
     }
   </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<style id="rolex-rc-bubble-style">
+  @keyframes rcReactorPulse {
+    0%, 100% { box-shadow: 0 0 10px rgba(0, 225, 255, 0.75), 0 0 22px rgba(14, 165, 233, 0.45); }
+    50% { box-shadow: 0 0 16px rgba(0, 240, 255, 1), 0 0 32px rgba(14, 165, 233, 0.75); }
+  }
+  #rolexRcBubble {
+    position: fixed;
+    right: 16px;
+    bottom: 22px;
+    width: 55px;
+    height: 55px;
+    border-radius: 50%;
+    z-index: 99999;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    background: #020617 url('/static/arcreactor.png?v=9') center/cover no-repeat;
+    border: 1.5px solid rgba(56, 189, 248, 0.85);
+    cursor: grab;
+    user-select: none;
+    touch-action: none;
+    -webkit-tap-highlight-color: transparent;
+    animation: rcReactorPulse 2.2s infinite ease-in-out;
+  }
+  #rolexRcBubble.rc-visible {
+    display: flex !important;
+  }
+  #rolexRcBubble canvas {
+    width: 100%;
+    height: 100%;
+    display: block;
+    border-radius: 50%;
+    pointer-events: none;
+  }
+  .rc-cmd-hidden {
+    display: none !important;
+  }
+</style>
+
 </head>
 <body>
   <header>
@@ -577,6 +617,7 @@
           for (const line of lines) {
             if (!line.startsWith("data: ")) continue;
             const ev = JSON.parse(line.slice(6));
+if (ev && ev.type === 'open_url' && ev.url) { const _a = document.createElement('a'); _a.href = ev.url; _a.target = '_blank'; _a.rel = 'noopener'; document.body.appendChild(_a); _a.click(); _a.remove(); }
             const pct = ev.pct || 0;
             updBarFill.style.width = pct + "%";
             updBtn.textContent = `${ev.msg || "Updating..."} (${pct}%)`;
@@ -714,7 +755,7 @@
           return;
         }
         recognition = new SpeechRec();
-        recognition.lang = "hi-IN";
+        recognition.lang = "en-IN";
         recognition.interimResults = true;
         recognition.continuous = false;
         const baseText = inputEl.value.trim();
@@ -939,6 +980,7 @@
           for (const pkt of parts) {
             if (!pkt.startsWith("data: ")) continue;
             const payload = JSON.parse(pkt.slice(6));
+if (payload && payload.type === 'open_url' && payload.url) { const _a = document.createElement('a'); _a.href = payload.url; _a.target = '_blank'; _a.rel = 'noopener'; document.body.appendChild(_a); _a.click(); _a.remove(); }
             if (payload.session_id) sessionId = payload.session_id;
             if (payload.delta) {
               acc += payload.delta;
@@ -1188,7 +1230,7 @@
 
       const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
       let liveActive = false, liveMuted = false, liveBusy = false;
-      let liveRec = null, liveLang = "hi-IN", silenceTimer = null, finalChunk = "";
+      let liveRec = null, liveLang = "en-IN", silenceTimer = null, finalChunk = "";
       let liveAbort = null, ttsQueue = [], speakingNow = false;
 
       langBtn.onclick = () => {
@@ -1293,6 +1335,7 @@
             for (const pkt of pkts) {
               if (!pkt.startsWith("data:")) continue;
               const obj = JSON.parse(pkt.slice(5).trim());
+if (obj && obj.type === 'open_url' && obj.url) { const _a = document.createElement('a'); _a.href = obj.url; _a.target = '_blank'; _a.rel = 'noopener'; document.body.appendChild(_a); _a.click(); _a.remove(); }
               if (obj.session_id && typeof sessionId !== "undefined") sessionId = obj.session_id;
               if (obj.delta) {
                 acc += obj.delta;
@@ -1863,6 +1906,7 @@
                     const d = c.slice(5).trim();
                     if (!d || d === "[DONE]") continue;
                     const obj = JSON.parse(d);
+if (obj && obj.type === 'open_url' && obj.url) { const _a = document.createElement('a'); _a.href = obj.url; _a.target = '_blank'; _a.rel = 'noopener'; document.body.appendChild(_a); _a.click(); _a.remove(); }
                     if (obj.delta) full += obj.delta;
                   }
                 }
@@ -1993,7 +2037,7 @@
 
         const rec = new SR();
         wakeRec = rec;
-        rec.lang = "hi-IN";
+        rec.lang = "en-IN";
         rec.interimResults = true;
         rec.continuous = true;
 
@@ -2133,5 +2177,245 @@
       }
     })();
   </script>
+<script id="rolex-rc-bubble-script">
+(function() {
+  let collapseTimer = null;
+  let isKeyboardOpen = false;
+  let isInputFocused = false;
+  let baseViewportH = window.visualViewport ? window.visualViewport.height : window.innerHeight;
+  let cmdContainer = null;
+  let inputEl = null;
+  let sendBtn = null;
+  let micBtn = null;
+  let bubble = null;
+  let rcCanvas = null;
+  let rcCtx = null;
+
+  function findElements() {
+    inputEl = document.querySelector("textarea, input[type='text']");
+    sendBtn = Array.from(document.querySelectorAll("button")).find(b => /send/i.test((b.textContent || "").trim()));
+    micBtn = document.getElementById("micBtn") || document.querySelector("button[title*='Voice'], button[aria-label*='mic']");
+    if (inputEl) {
+      cmdContainer = inputEl.closest("form, .input-bar, .chat-input, .command-bar, footer") || inputEl.parentElement;
+    }
+    return !!(cmdContainer && inputEl);
+  }
+
+  function startMirrorLoop() {
+    function draw() {
+      if (bubble && bubble.classList.contains("rc-visible") && rcCtx) {
+        const src = document.getElementById("hdrArcCanvas") || document.getElementById("liveArcCanvas");
+        if (src && src.width > 0 && src.height > 0) {
+          rcCtx.clearRect(0, 0, rcCanvas.width, rcCanvas.height);
+          rcCtx.drawImage(src, 0, 0, rcCanvas.width, rcCanvas.height);
+        }
+      }
+      requestAnimationFrame(draw);
+    }
+    requestAnimationFrame(draw);
+  }
+
+  function clearCollapseTimer() {
+    if (collapseTimer) {
+      clearTimeout(collapseTimer);
+      collapseTimer = null;
+    }
+  }
+
+  function showBubble() {
+    if (!cmdContainer || !bubble) return;
+    if (isInputFocused || isKeyboardOpen) return;
+    cmdContainer.classList.add("rc-cmd-hidden");
+    bubble.classList.add("rc-visible");
+  }
+
+  function showCommandBar() {
+    if (!cmdContainer || !bubble) return;
+    clearCollapseTimer();
+    bubble.classList.remove("rc-visible");
+    cmdContainer.classList.remove("rc-cmd-hidden");
+  }
+
+  function scheduleCollapse(delayMs) {
+    clearCollapseTimer();
+    collapseTimer = setTimeout(() => {
+      if (isInputFocused || isKeyboardOpen) return;
+      showBubble();
+    }, delayMs);
+  }
+
+  function makeDraggable(el, onTap) {
+    let dragging = false;
+    let moved = false;
+    let startX = 0, startY = 0, origX = 0, origY = 0;
+
+    function onStart(clientX, clientY) {
+      const rect = el.getBoundingClientRect();
+      dragging = true;
+      moved = false;
+      startX = clientX;
+      startY = clientY;
+      origX = rect.left;
+      origY = rect.top;
+      el.style.right = "auto";
+      el.style.bottom = "auto";
+      el.style.left = origX + "px";
+      el.style.top = origY + "px";
+    }
+
+    function onMove(clientX, clientY) {
+      if (!dragging) return;
+      const dx = clientX - startX;
+      const dy = clientY - startY;
+      if (Math.abs(dx) > 6 || Math.abs(dy) > 6) moved = true;
+      const maxX = window.innerWidth - el.offsetWidth - 6;
+      const maxY = window.innerHeight - el.offsetHeight - 6;
+      const nx = Math.max(6, Math.min(maxX, origX + dx));
+      const ny = Math.max(6, Math.min(maxY, origY + dy));
+      el.style.left = nx + "px";
+      el.style.top = ny + "px";
+    }
+
+    function onEnd() {
+      if (!dragging) return;
+      dragging = false;
+      if (!moved && typeof onTap === "function") onTap();
+    }
+
+    el.addEventListener("touchstart", e => {
+      const t = e.touches[0];
+      onStart(t.clientX, t.clientY);
+    }, { passive: true });
+    window.addEventListener("touchmove", e => {
+      if (!dragging) return;
+      const t = e.touches[0];
+      onMove(t.clientX, t.clientY);
+    }, { passive: true });
+    window.addEventListener("touchend", onEnd);
+
+    el.addEventListener("mousedown", e => {
+      e.preventDefault();
+      onStart(e.clientX, e.clientY);
+    });
+    window.addEventListener("mousemove", e => onMove(e.clientX, e.clientY));
+    window.addEventListener("mouseup", onEnd);
+  }
+
+  function initRcBubble() {
+    if (document.getElementById("rolexRcBubble")) return;
+    if (!findElements()) return;
+
+    bubble = document.createElement("div");
+    bubble.id = "rolexRcBubble";
+    bubble.title = "ROLEX Command Bubble";
+
+    rcCanvas = document.createElement("canvas");
+    rcCanvas.width = 110;
+    rcCanvas.height = 110;
+    rcCtx = rcCanvas.getContext("2d");
+    bubble.appendChild(rcCanvas);
+    document.body.appendChild(bubble);
+
+    startMirrorLoop();
+
+    makeDraggable(bubble, () => {
+      showCommandBar();
+      scheduleCollapse(4000);
+    });
+
+    inputEl.addEventListener("focus", () => {
+      isInputFocused = true;
+      clearCollapseTimer();
+    });
+    inputEl.addEventListener("input", () => {
+      clearCollapseTimer();
+    });
+    inputEl.addEventListener("blur", () => {
+      isInputFocused = false;
+      if (!isKeyboardOpen) {
+        scheduleCollapse(5000);
+      }
+    });
+
+    if (sendBtn) {
+      sendBtn.addEventListener("click", () => {
+        setTimeout(() => {
+          if (!isInputFocused && !isKeyboardOpen) {
+            scheduleCollapse(5000);
+          }
+        }, 150);
+      });
+    }
+
+    if (micBtn) {
+      micBtn.addEventListener("click", () => {
+        showCommandBar();
+        scheduleCollapse(4000);
+      });
+    }
+
+    if (window.visualViewport) {
+      window.visualViewport.addEventListener("resize", () => {
+        const curH = window.visualViewport.height;
+        if (curH > baseViewportH) baseViewportH = curH;
+        const wasOpen = isKeyboardOpen;
+        isKeyboardOpen = (baseViewportH - curH) > 120;
+        if (isKeyboardOpen) {
+          clearCollapseTimer();
+        } else if (wasOpen && !isInputFocused) {
+          scheduleCollapse(5000);
+        }
+      });
+    }
+
+    const origWake = window.__rolexNativeWake;
+    window.__rolexNativeWake = function(cmd) {
+      showCommandBar();
+      if (typeof origWake === "function") origWake(cmd);
+      scheduleCollapse(4000);
+    };
+
+    window.__rolexRcExpand = showCommandBar;
+    window.__rolexRcCollapseAfter = scheduleCollapse;
+
+    scheduleCollapse(4000);
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", () => setTimeout(initRcBubble, 400));
+  } else {
+    setTimeout(initRcBubble, 400);
+  }
+  setTimeout(initRcBubble, 1500);
+})();
+</script>
+
+<style id="rolex-live-hidden-style">
+  #rolexHistoryLiveWrap,
+  #liveBtn,
+  #liveModeBtn {
+    display: none !important;
+    visibility: hidden !important;
+    pointer-events: none !important;
+  }
+</style>
+<script id="rolex-live-hidden-script">
+(function() {
+  function hideLiveControls() {
+    document.querySelectorAll("#rolexHistoryLiveWrap, #liveBtn, #liveModeBtn, button, a, div").forEach(el => {
+      if (!el || el.closest("#liveOverlay") || el.id === "rolexRcBubble") return;
+      const txt = (el.textContent || "").trim();
+      const meta = ((el.id || "") + " " + (el.className || "") + " " + (el.title || "")).toLowerCase();
+      if ((/^⚡?\s*live$/i.test(txt) || /livebtn|livemode/i.test(meta)) && el.children.length <= 4) {
+        el.style.setProperty("display", "none", "important");
+      }
+    });
+  }
+  hideLiveControls();
+  setTimeout(hideLiveControls, 400);
+  setTimeout(hideLiveControls, 1500);
+})();
+</script>
+
 </body>
 </html>

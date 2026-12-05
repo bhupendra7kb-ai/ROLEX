@@ -2160,7 +2160,7 @@ if (obj && obj.type === 'open_url' && obj.url) { const _a = document.createEleme
           killRec();
           updatePill();
           if (wakeEnabled) {
-            speakReply("Hey Rolex active hai Big Boss", () => startListening());
+            speakReply("Voice command activated", () => startListening());
           } else {
             isSpeaking = false;
             speakNextReply = false;
@@ -2414,6 +2414,45 @@ if (obj && obj.type === 'open_url' && obj.url) { const _a = document.createEleme
   hideLiveControls();
   setTimeout(hideLiveControls, 400);
   setTimeout(hideLiveControls, 1500);
+})();
+</script>
+
+<script id="rolex-voice-cmd-phrase-script">
+(function() {
+  const TARGET_PHRASE = "Voice command activated";
+  const WAKE_RE = /hey\s*rolex\s*(?:is\s*)?(?:active|on|enabled|ready)/i;
+
+  if (typeof window.speechSynthesis !== "undefined" && typeof window.SpeechSynthesisUtterance !== "undefined") {
+    const origSpeak = window.speechSynthesis.speak.bind(window.speechSynthesis);
+    window.speechSynthesis.speak = function(utterance) {
+      try {
+        if (utterance && typeof utterance.text === "string" && WAKE_RE.test(utterance.text)) {
+          utterance.text = TARGET_PHRASE;
+        }
+      } catch (e) {}
+      return origSpeak(utterance);
+    };
+  }
+
+  document.addEventListener("click", function(e) {
+    const btn = e.target && e.target.closest("button, [role='button'], .wake-btn, #wakeBtn, #heyRolexBtn");
+    if (!btn) return;
+    const label = ((btn.id || "") + " " + (btn.className || "") + " " + (btn.textContent || "")).toLowerCase();
+    if (/hey\s*rolex|wake/i.test(label)) {
+      if (typeof window.speechSynthesis !== "undefined" && typeof window.SpeechSynthesisUtterance !== "undefined") {
+        setTimeout(() => {
+          try {
+            if (window.speechSynthesis.speaking || window.speechSynthesis.pending) {
+              window.speechSynthesis.cancel();
+              const u = new SpeechSynthesisUtterance(TARGET_PHRASE);
+              u.lang = "en-IN";
+              window.speechSynthesis.speak(u);
+            }
+          } catch (err) {}
+        }, 80);
+      }
+    }
+  }, true);
 })();
 </script>
 
