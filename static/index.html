@@ -2137,5 +2137,29 @@ if (obj && obj.type === 'open_url' && obj.url) { const _a = document.createEleme
       }
     })();
   </script>
+
+<script>
+(function() {
+  function syncNativeWake() {
+    const lbl = document.getElementById("wakeLabel");
+    if (!lbl || !window.RolexNative || !window.RolexNative.setWakeEnabled) return;
+    const isOn = /ON/i.test(lbl.textContent || "");
+    window.RolexNative.setWakeEnabled(isOn);
+  }
+  const btn = document.getElementById("wakeWordBtn");
+  if (btn) btn.addEventListener("click", () => setTimeout(syncNativeWake, 250));
+  window.addEventListener("load", () => setTimeout(syncNativeWake, 800));
+
+  window.__rolexNativeWake = function(cmd) {
+    const input = document.querySelector("textarea, input[type='text']");
+    const sendBtn = Array.from(document.querySelectorAll("button")).find(b => /send/i.test(b.textContent || ""));
+    if (cmd && cmd.trim() && input && sendBtn) {
+      input.value = cmd.trim();
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+      sendBtn.click();
+    }
+  };
+})();
+</script>
 </body>
 </html>
