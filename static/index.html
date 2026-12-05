@@ -267,42 +267,72 @@
 </style>
 
 <style id="rolex-mini-mode-style">
-  @keyframes rolexMiniGlow {
+  @keyframes rolexOuterBlueGlow {
     0%, 100% {
-      box-shadow: 0 0 8px rgba(56, 189, 248, 0.75), 0 0 18px rgba(14, 165, 233, 0.45);
+      box-shadow:
+        0 4px 8px rgba(2, 6, 23, 0.85),
+        inset 0 2px 3px rgba(125, 211, 252, 0.45),
+        inset 0 -3px 5px rgba(2, 6, 23, 0.9),
+        0 0 10px 2px rgba(37, 99, 235, 0.8),
+        0 0 20px 4px rgba(56, 189, 248, 0.45);
     }
     50% {
-      box-shadow: 0 0 14px rgba(56, 189, 248, 1), 0 0 28px rgba(14, 165, 233, 0.8);
+      box-shadow:
+        0 4px 10px rgba(2, 6, 23, 0.9),
+        inset 0 2px 4px rgba(186, 230, 253, 0.65),
+        inset 0 -3px 5px rgba(2, 6, 23, 0.95),
+        0 0 14px 3px rgba(59, 130, 246, 0.95),
+        0 0 28px 7px rgba(56, 189, 248, 0.72);
     }
   }
+
   #rolexMiniModeBtn {
     width: 38px;
     height: 38px;
     min-width: 38px;
     border-radius: 50%;
-    border: 1.5px solid #38bdf8;
-    background: radial-gradient(circle at 30% 30%, #0ea5e9, #020617 75%);
+    border: 1.5px solid rgba(96, 165, 250, 0.85);
+    background:
+      radial-gradient(circle at 30% 25%, rgba(96, 165, 250, 0.45) 0%, rgba(29, 78, 216, 0.25) 35%, transparent 65%),
+      linear-gradient(145deg, #0f295a 0%, #071636 55%, #030a1c 100%);
     color: #e0f2fe;
-    font-size: 16px;
+    font-size: 15px;
     font-weight: 700;
+    line-height: 1;
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9), 0 0 8px rgba(125, 211, 252, 0.7);
     display: inline-flex;
     align-items: center;
     justify-content: center;
     cursor: pointer;
     flex-shrink: 0;
-    margin-right: 6px;
+    margin-left: 0;
+    margin-right: 8px;
+    overflow: visible;
     -webkit-tap-highlight-color: transparent;
-    animation: rolexMiniGlow 2s infinite ease-in-out;
-    transition: transform 0.18s ease, background 0.2s ease;
+    animation: rolexOuterBlueGlow 2.2s infinite ease-in-out;
+    transition: transform 0.15s ease, filter 0.2s ease;
   }
+
+  #rolexMiniModeBtn:hover {
+    filter: brightness(1.12);
+  }
+
   #rolexMiniModeBtn:active {
-    transform: scale(0.92);
+    transform: translateY(2px) scale(0.94);
+    box-shadow:
+      0 1px 3px rgba(2, 6, 23, 0.9),
+      inset 0 2px 6px rgba(2, 6, 23, 0.95),
+      0 0 14px 3px rgba(56, 189, 248, 0.9);
   }
+
   #rolexMiniModeBtn.mini-active {
-    background: radial-gradient(circle at 30% 30%, #38bdf8, #0369a1 80%);
-    color: #ffffff;
     border-color: #bae6fd;
+    background:
+      radial-gradient(circle at 30% 25%, rgba(125, 211, 252, 0.55) 0%, rgba(37, 99, 235, 0.35) 40%, transparent 70%),
+      linear-gradient(145deg, #173b7d 0%, #091e47 55%, #040d24 100%);
+    color: #ffffff;
   }
+
   .rolex-reply-minimized {
     display: none !important;
   }
@@ -2513,68 +2543,86 @@ if (obj && obj.type === 'open_url' && obj.url) { const _a = document.createEleme
       document.querySelector(".chat-box, .messages, .chat-messages, .chat-container, main");
     if (bySelector) return bySelector;
 
-    const welcomeEl = Array.from(document.querySelectorAll("div, section, main")).find(el =>
+    return Array.from(document.querySelectorAll("div, section, main")).find(el =>
       /ROLEX Ready|Namaste Big Boss|History clear/i.test(el.textContent || "") &&
       el.offsetHeight > 120 &&
       !el.querySelector("textarea, input[type='text']")
-    );
-    return welcomeEl || null;
+    ) || null;
+  }
+
+  function findSendButton() {
+    const byId = document.getElementById("sendBtn") || document.getElementById("sendButton");
+    if (byId) return byId;
+    return Array.from(document.querySelectorAll("button")).find(b =>
+      /^\s*send\s*$/i.test((b.textContent || "").trim())
+    ) || null;
+  }
+
+  function placeLeftOfSend(btn) {
+    const sendBtn = findSendButton();
+    if (sendBtn && sendBtn.parentElement) {
+      if (sendBtn.previousElementSibling !== btn) {
+        sendBtn.parentElement.insertBefore(btn, sendBtn);
+      }
+      return;
+    }
+    const inputEl = document.querySelector("textarea, input[type='text']");
+    const cmdContainer = (inputEl && (inputEl.closest("form, .input-bar, .chat-input, .command-bar, footer") || inputEl.parentElement)) || null;
+    if (cmdContainer && btn.parentElement !== cmdContainer) {
+      cmdContainer.appendChild(btn);
+    }
   }
 
   function applyState() {
     if (!targetSection) targetSection = findReplySection();
-    if (!targetSection || !miniBtn) return;
+    if (!miniBtn) return;
 
-    if (isMinimized) {
-      targetSection.classList.add("rolex-reply-minimized");
-      miniBtn.classList.add("mini-active");
-      miniBtn.innerHTML = "&#9650;";
-      miniBtn.title = "Expand Reply Section";
-    } else {
-      targetSection.classList.remove("rolex-reply-minimized");
-      miniBtn.classList.remove("mini-active");
-      miniBtn.innerHTML = "&#9660;";
-      miniBtn.title = "Minimize Reply Section";
+    if (targetSection) {
+      targetSection.classList.toggle("rolex-reply-minimized", isMinimized);
     }
+    document.body.classList.toggle("rolex-mini-screen", isMinimized);
+    miniBtn.classList.toggle("mini-active", isMinimized);
+    miniBtn.innerHTML = isMinimized ? "&#9650;" : "&#9660;";
+    miniBtn.title = isMinimized ? "Expand Reply Section" : "Minimize Reply Section";
   }
 
   function initMiniModeBtn() {
-    if (document.getElementById("rolexMiniModeBtn")) return;
-
-    const inputEl = document.querySelector("textarea, input[type='text']");
-    if (!inputEl) return;
-
-    const cmdContainer = inputEl.closest("form, .input-bar, .chat-input, .command-bar, footer") || inputEl.parentElement;
-    if (!cmdContainer) return;
-
     targetSection = findReplySection();
+    miniBtn = document.getElementById("rolexMiniModeBtn");
 
-    miniBtn = document.createElement("button");
-    miniBtn.type = "button";
-    miniBtn.id = "rolexMiniModeBtn";
-    miniBtn.innerHTML = "&#9660;";
-    miniBtn.title = "Minimize Reply Section";
+    if (!miniBtn) {
+      const sendBtn = findSendButton();
+      const inputEl = document.querySelector("textarea, input[type='text']");
+      if (!sendBtn && !inputEl) return;
 
-    miniBtn.addEventListener("click", (e) => {
-      e.preventDefault();
-      e.stopPropagation();
-      isMinimized = !isMinimized;
-      applyState();
-      if (typeof window.__rolexRcCollapseAfter === "function") {
-        window.__rolexRcCollapseAfter(4000);
-      }
-    });
+      miniBtn = document.createElement("button");
+      miniBtn.type = "button";
+      miniBtn.id = "rolexMiniModeBtn";
+      miniBtn.innerHTML = "&#9660;";
+      miniBtn.title = "Minimize Reply Section";
 
-    cmdContainer.insertBefore(miniBtn, cmdContainer.firstChild);
+      miniBtn.addEventListener("click", (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        isMinimized = !isMinimized;
+        applyState();
+        if (typeof window.__rolexRcCollapseAfter === "function") {
+          window.__rolexRcCollapseAfter(4000);
+        }
+      });
+    }
+
+    placeLeftOfSend(miniBtn);
     applyState();
   }
 
   if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", () => setTimeout(initMiniModeBtn, 300));
+    document.addEventListener("DOMContentLoaded", () => setTimeout(initMiniModeBtn, 250));
   } else {
-    setTimeout(initMiniModeBtn, 300);
+    setTimeout(initMiniModeBtn, 250);
   }
-  setTimeout(initMiniModeBtn, 1200);
+  setTimeout(initMiniModeBtn, 1000);
+  setInterval(initMiniModeBtn, 2000);
 })();
 </script>
 
