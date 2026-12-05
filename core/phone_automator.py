@@ -313,25 +313,36 @@ def execute_phone_action(user_text: str) -> str | None:
                 return f"Ji Big Boss, {cname} ({clean_num}) ko direct call laga di hai."
             return f"Big Boss, contacts mein '{target_name}' naam nahi mila (ya Termux:API ko Contacts permission dein)."
 
-    # 9. Direct SMS (ANY Word Order & Preposition: ko / par / per / pe / to)
+    # 9. Direct SMS (All Word Orders + +91 + Direct Send)
     if re.search(r"(sms|text message|एसएमएस)", cleaned, re.I):
         sms_clean = re.sub(r"\s+(?:bhejo|bejo|bhej\s*do|bhej\s*de|bhej|send\s*karo|send\s*kar|send\s*de|send|karo|kar|likho|भेजो|भेज\s*दो)$", "", cleaned, flags=re.I).strip()
-        m_sms = (
-            re.search(r"^(.+?)\s+(?:ko\s+|par\s+|per\s+|pe\s+|to\s+|को\s+|पर\s+)(?:sms|text message|एसएमएस)\s*(?:bhejo\s+|send\s+|karo\s+|भेजो\s+)?[:\-]?\s*(.+)$", sms_clean, re.I)
-            or re.search(r"^(?:sms|text message|एसएमएस)\s+(?:bhejo\s+|send\s+|karo\s+|to\s+|par\s+|per\s+|pe\s+|ko\s+)?(.+?)\s+(?:ko\s+|par\s+|per\s+|pe\s+|को\s+|पर\s+)[:\-]?\s*(.+)$", sms_clean, re.I)
-        )
-        if m_sms:
-            who = re.sub(r"^(?:par|per|pe|to|ko|पर|को)\s+", "", (m_sms.group(1) or "").strip(), flags=re.I)
-            raw_msg = re.sub(r"^(?:message|msg|ki|ke)\s+", "", (m_sms.group(2) or "").strip(), flags=re.I)
-            digits = re.sub(r"[^\d+]", "", who)
-            if len(re.sub(r"[^\d]", "", digits)) >= 5:
-                num = digits
+        who, raw_msg = "", ""
+        m1 = re.search(r"^(.+?)\s+(?:ko|par|per|pe|to|को|पर)\s+(?:sms|text message|एसएमएस)\s*(?:bhejo|send|karo|भेजो)?\s*[:\-]?\s*(.+)$", sms_clean, re.I)
+        m2 = re.search(r"^(?:sms|text message|एसएमएस)\s+(?:bhejo\s+|send\s+|karo\s+|to\s+|par\s+|per\s+|pe\s+|ko\s+)?(\+?\d[\d\s-]{4,14}\d)\s+(?:ko|par|per|pe|को|पर)\s*[:\-]?\s*(.+)$", sms_clean, re.I)
+        m3 = re.search(r"^(?:sms|text message|एसएमएस)\s+(.+?)\s+(\+?\d[\d\s-]{4,14}\d)\s+(?:ko|par|per|pe|को|पर)$", sms_clean, re.I)
+        m4 = re.search(r"^(?:sms|text message|एसएमएस)\s+(?:bhejo\s+|send\s+|karo\s+|to\s+)?(.+?)\s+(?:ko|par|per|pe|को|पर)\s*[:\-]?\s*(.+)$", sms_clean, re.I)
+        if m1:
+            who, raw_msg = m1.group(1), m1.group(2)
+        elif m2:
+            who, raw_msg = m2.group(1), m2.group(2)
+        elif m3:
+            raw_msg, who = m3.group(1), m3.group(2)
+        elif m4:
+            who, raw_msg = m4.group(1), m4.group(2)
+
+        if who and raw_msg:
+            who = re.sub(r"^(?:par|per|pe|to|ko|पर|को)\s+", "", who.strip(), flags=re.I)
+            raw_msg = re.sub(r"^(?:message|msg|ki|ke)\s+", "", raw_msg.strip(), flags=re.I)
+            only_digits = re.sub(r"[^\d]", "", who)
+            if len(only_digits) >= 5:
+                num = ("+91" + only_digits) if len(only_digits) == 10 else ("+" + only_digits if who.strip().startswith("+") else only_digits)
                 label = num
             else:
                 cname, cnum = _lookup_contact(who)
                 if not cnum:
                     return f"Big Boss, SMS ke liye contacts mein '{who}' nahi mila."
-                num = re.sub(r"[\s-]+", "", cnum)
+                c_dig = re.sub(r"[^\d]", "", cnum)
+                num = ("+91" + c_dig) if len(c_dig) == 10 else cnum.strip()
                 label = cname
             _run(["am", "start", "--user", "0", "-a", "android.intent.action.SENDTO", "-d", f"smsto:{num}", "--es", "sms_body", raw_msg])
             return f"Ji Big Boss, {label} ko SMS bhejne ke liye Messages khol diya hai."
