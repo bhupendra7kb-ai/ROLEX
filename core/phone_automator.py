@@ -330,8 +330,14 @@ def execute_phone_action(user_text: str) -> str | None:
         _run(["am", "start", "--user", "0", "-a", "android.intent.action.SENDTO", "-d", f"smsto:{target_num}", "--es", "sms_body", body])
         return f"Ji Big Boss, {target_label} ke liye SMS taiyar kar ke Messages khol diya hai."
 
-    # 10. WhatsApp Direct Message (Number OR Contact Name)
-    m_wa = re.search(r"(?:whatsapp|व्हाट्सएप)\s+(?:par\s+|pe\s+|to\s+|पर\s+)?(.+?)\s+(?:ko\s+|को\s+)?(?:message|msg|bhejo|send|भेजो)?\s*[:\-]\s*(.+)$|(?:whatsapp|व्हाट्सएप)\s+(?:par\s+|pe\s+|to\s+|पर\s+)?(\+?\d[\d\s-]{7,14}\d)\s+(?:ko\s+|को\s+)?(?:message|msg|bhejo|send|भेजो)?\s*(.+)$", cleaned, re.I)
+# 10. WhatsApp Direct Message (Number OR Contact Name - Any Order)
+    wa_clean = re.sub(r"\s+(?:bhejo|bhej\s*do|send\s*karo|send|karo|भेजो|भेज\s*दो)$", "", cleaned, flags=re.I).strip()
+    m_wa = re.search(
+        r"(?:whatsapp|व्हाट्सएप)\s+(?:par\s+|pe\s+|to\s+|पर\s+)?(.+?)\s+(?:ko\s+|को\s+)(?:message\s+|msg\s+|bhejo\s+|send\s+|भेजो\s+)?[:\-]?\s*(.+)$"
+        r"|(?:whatsapp|व्हाट्सएप)\s+(?:par\s+|pe\s+|to\s+|पर\s+)?(\+?\d[\d\s-]{7,14}\d)\s+(?:ko\s+|को\s+)?(?:message\s+|msg\s+|bhejo\s+|send\s+|भेजो\s+)?[:\-]?\s*(.+)$",
+        wa_clean,
+        re.I,
+    )
     if m_wa:
         who = (m_wa.group(1) or m_wa.group(3) or "").strip()
         raw_msg = (m_wa.group(2) or m_wa.group(4) or "").strip()
