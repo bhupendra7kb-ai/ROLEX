@@ -313,16 +313,16 @@ def execute_phone_action(user_text: str) -> str | None:
                 return f"Ji Big Boss, {cname} ({clean_num}) ko direct call laga di hai."
             return f"Big Boss, contacts mein '{target_name}' naam nahi mila (ya Termux:API ko Contacts permission dein)."
 
-    # 9. Direct SMS (ANY Word Order)
+    # 9. Direct SMS (ANY Word Order & Preposition: ko / par / per / pe / to)
     if re.search(r"(sms|text message|एसएमएस)", cleaned, re.I):
-        sms_clean = re.sub(r"\s+(?:bhejo|bhej\s*do|send\s*karo|send|karo|भेजो|भेज\s*दो)$", "", cleaned, flags=re.I).strip()
+        sms_clean = re.sub(r"\s+(?:bhejo|bejo|bhej\s*do|bhej\s*de|bhej|send\s*karo|send\s*kar|send\s*de|send|karo|kar|likho|भेजो|भेज\s*दो)$", "", cleaned, flags=re.I).strip()
         m_sms = (
-            re.search(r"^(.+?)\s+(?:ko\s+|को\s+)(?:sms|text message|एसएमएस)\s*(?:bhejo\s+|send\s+|karo\s+|भेजो\s+)?[:\-]?\s*(.+)$", sms_clean, re.I)
-            or re.search(r"^(?:sms|text message|एसएमएस)\s+(?:bhejo\s+|send\s+|karo\s+|to\s+)?(.+?)\s+(?:ko\s+|को\s+)[:\-]?\s*(.+)$", sms_clean, re.I)
+            re.search(r"^(.+?)\s+(?:ko\s+|par\s+|per\s+|pe\s+|to\s+|को\s+|पर\s+)(?:sms|text message|एसएमएस)\s*(?:bhejo\s+|send\s+|karo\s+|भेजो\s+)?[:\-]?\s*(.+)$", sms_clean, re.I)
+            or re.search(r"^(?:sms|text message|एसएमएस)\s+(?:bhejo\s+|send\s+|karo\s+|to\s+|par\s+|per\s+|pe\s+|ko\s+)?(.+?)\s+(?:ko\s+|par\s+|per\s+|pe\s+|को\s+|पर\s+)[:\-]?\s*(.+)$", sms_clean, re.I)
         )
         if m_sms:
-            who = (m_sms.group(1) or "").strip()
-            raw_msg = (m_sms.group(2) or "").strip()
+            who = re.sub(r"^(?:par|per|pe|to|ko|पर|को)\s+", "", (m_sms.group(1) or "").strip(), flags=re.I)
+            raw_msg = re.sub(r"^(?:message|msg|ki|ke)\s+", "", (m_sms.group(2) or "").strip(), flags=re.I)
             digits = re.sub(r"[^\d+]", "", who)
             if len(re.sub(r"[^\d]", "", digits)) >= 5:
                 num = digits
