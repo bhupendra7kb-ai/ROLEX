@@ -139,20 +139,21 @@ def _find_installed_package(app_name: str) -> str | None:
     return None
 
 def _launch_package(pkg: str) -> bool:
-    rc, act = _run(["cmd", "package", "resolve-activity", "--brief", "-c", "android.intent.category.LAUNCHER", pkg])
-    if rc == 0 and "/" in act:
-        comp = act.splitlines()[-1].strip()
-        r1, _ = _run(["am", "start", "--user", "0", "-n", comp])
-        if r1 == 0:
-            return True
-    r2, _ = _run(["monkey", "-p", pkg, "-c", "android.intent.category.LAUNCHER", "1"])
-    if r2 == 0:
+    if not pkg:
+        return False
+    # Try direct LAUNCHER intent with package name (works even when pm/monkey is blocked)
+    rc, out = _run([
+        "am", "start", "--user", "0",
+        "-a", "android.intent.action.MAIN",
+        "-c", "android.intent.category.LAUNCHER",
+        "-p", pkg
+    ])
+    if rc == 0 and "Error:" not in (out or ""):
         return True
-    if pkg in APP_URLS:
-        r3, _ = _run(["am", "start", "--user", "0", "-a", "android.intent.action.VIEW", "-d", APP_URLS[pkg]])
-        if r3 == 0:
-            return True
-    return False
+    # Fallback: monkey
+    rc2, out2 = _run(["monkey", "-p", pkg, "-c", "android.intent.category.LAUNCHER", "1"])
+    return rc2 == 0 and "No activities found" not in (out2 or "")
+
 
 def execute_phone_action(user_text: str) -> str | None:
     raw = (user_text or "").strip().strip("\"\x27“”‘’").strip()
@@ -432,7 +433,7 @@ def execute_phone_action(user_text: str) -> str | None:
         _run(["am", "start", "--user", "0", "-a", "android.media.action.IMAGE_CAPTURE"])
         return "Ji Big Boss, Camera open kar diya hai."
 
-    # 16. Open Any App (Universal Multilingual + Any Word Order)
+    # 16. Open Any App (Fuzzy Spelling + Short/Long Forms + All Languages)
     open_verbs = (
         r"open\s*karo|open\s*kar\s*do|open\s*kar\s*de|open\s*kr|open|"
         r"launch\s*karo|launch\s*kar|launch|start\s*karo|start\s*kar|start|run|"
@@ -450,61 +451,100 @@ def execute_phone_action(user_text: str) -> str | None:
         or re.search(rf"^(?:please\s+|plz\s+|zara\s+|जरा\s+|प्लीज\s+)?(.+?)\s+(?:app\s+|ऐप\s+|ko\s+|को\s+)?(?:{open_verbs})$", low, re.I)
     )
     if m_open:
-        raw_app = m_open.group(1).strip().strip("\"\'“”‘’")
+        import difflib
+        raw_app = re.sub(r"\s+", " ", m_open.group(1).strip().strip("\"\'“”‘’")).lower()
         app_aliases = {
             "yt music": "com.google.android.apps.youtube.music",
             "youtube music": "com.google.android.apps.youtube.music",
+            "you tube music": "com.google.android.apps.youtube.music",
             "ytm": "com.google.android.apps.youtube.music",
             "वाईटी म्यूजिक": "com.google.android.apps.youtube.music",
             "यूट्यूब म्यूजिक": "com.google.android.apps.youtube.music",
             "yt": "com.google.android.youtube",
             "youtube": "com.google.android.youtube",
+            "you tube": "com.google.android.youtube",
             "यूट्यूब": "com.google.android.youtube",
+            "wa": "com.whatsapp",
             "whatsapp": "com.whatsapp",
+            "whats app": "com.whatsapp",
             "व्हाट्सएप": "com.whatsapp",
             "वाट्सएप": "com.whatsapp",
             "insta": "com.instagram.android",
             "instagram": "com.instagram.android",
+            "ig": "com.instagram.android",
             "इंस्टाग्राम": "com.instagram.android",
             "fb": "com.facebook.katana",
             "facebook": "com.facebook.katana",
             "फेसबुक": "com.facebook.katana",
             "chrome": "com.android.chrome",
+            "google chrome": "com.android.chrome",
             "क्रोम": "com.android.chrome",
             "maps": "com.google.android.apps.maps",
             "google maps": "com.google.android.apps.maps",
+            "map": "com.google.android.apps.maps",
             "मैप्स": "com.google.android.apps.maps",
             "gmail": "com.google.android.gm",
+            "mail": "com.google.android.gm",
             "जीमेल": "com.google.android.gm",
             "play store": "com.android.vending",
             "playstore": "com.android.vending",
             "प्ले स्टोर": "com.android.vending",
             "spotify": "com.spotify.music",
             "स्पॉटिफाई": "com.spotify.music",
+            "tg": "org.telegram.messenger",
             "telegram": "org.telegram.messenger",
             "टेलीग्राम": "org.telegram.messenger",
+            "snap": "com.snapchat.android",
             "snapchat": "com.snapchat.android",
             "स्नैपचैट": "com.snapchat.android",
             "paytm": "net.one97.paytm",
             "पेटीएम": "net.one97.paytm",
             "phonepe": "com.phonepe.app",
+            "phone pe": "com.phonepe.app",
             "फोनपे": "com.phonepe.app",
             "gpay": "com.google.android.apps.nbu.paisa.user",
             "google pay": "com.google.android.apps.nbu.paisa.user",
             "गूगल पे": "com.google.android.apps.nbu.paisa.user",
             "gallery": "com.vivo.gallery",
+            "photos": "com.google.android.apps.photos",
+            "google photos": "com.google.android.apps.photos",
             "गैलरी": "com.vivo.gallery",
+            "calc": "com.android.bbkcalculator",
             "calculator": "com.android.bbkcalculator",
             "कैलकुलेटर": "com.android.bbkcalculator",
+            "clock": "com.android.deskclock",
+            "alarm": "com.android.deskclock",
+            "contacts": "com.android.contacts",
+            "messages": "com.google.android.apps.messaging",
+            "sms": "com.google.android.apps.messaging",
+            "files": "com.google.android.apps.nbu.files",
+            "file manager": "com.google.android.apps.nbu.files",
+            "drive": "com.google.android.apps.docs",
+            "google drive": "com.google.android.apps.docs",
+        }
+        uri_fallbacks = {
+            "com.google.android.apps.youtube.music": "https://music.youtube.com",
+            "com.google.android.youtube": "https://www.youtube.com",
+            "com.whatsapp": "https://wa.me/",
+            "com.instagram.android": "https://www.instagram.com",
         }
         if raw_app in SETTINGS_INTENTS:
             _run(["am", "start", "--user", "0", "-a", SETTINGS_INTENTS[raw_app]])
             return f"Ji Big Boss, {raw_app.upper()} settings khol di hain."
-        pkg = app_aliases.get(raw_app) or _find_installed_package(raw_app)
+        matched_key = raw_app if raw_app in app_aliases else None
+        if not matched_key:
+            close = difflib.get_close_matches(raw_app, list(app_aliases.keys()), n=1, cutoff=0.72)
+            if close:
+                matched_key = close[0]
+        pkg = app_aliases.get(matched_key) if matched_key else _find_installed_package(raw_app)
+        display_name = matched_key or raw_app
         if pkg:
             if _launch_package(pkg):
-                return f"Ji Big Boss, {raw_app} open kar diya hai."
-            return f"Big Boss, Android ne background se {raw_app} kholne par rok lagayi hai — Termux ko 'Display over other apps' permission dein."
+                return f"Ji Big Boss, {display_name} open kar diya hai."
+            if pkg in uri_fallbacks:
+                _run(["am", "start", "--user", "0", "-a", "android.intent.action.VIEW", "-d", uri_fallbacks[pkg]])
+                return f"Ji Big Boss, {display_name} open kar diya hai."
+            return f"Big Boss, {display_name} phone mein install nahi hai ya disable hai."
         return f"Big Boss, {raw_app} app phone mein nahi mila."
 
     return None
