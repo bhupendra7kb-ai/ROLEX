@@ -313,48 +313,53 @@ def execute_phone_action(user_text: str) -> str | None:
                 return f"Ji Big Boss, {cname} ({clean_num}) ko direct call laga di hai."
             return f"Big Boss, contacts mein '{target_name}' naam nahi mila (ya Termux:API ko Contacts permission dein)."
 
-    # 9. Direct SMS (Number OR Contact Name)
-    m_sms = re.search(r"^(?:sms|text\s*message)\s+(?:to\s+)?(.+?)\s*[:\-]\s*(.+)$|^(.+?)\s+(?:ko\s+)?(?:sms|text)\s+(?:bhejo|karo|send)\s*[:\-]?\s*(.+)$", cleaned, re.I)
-    if m_sms:
-        who = (m_sms.group(1) or m_sms.group(3) or "").strip()
-        body = (m_sms.group(2) or m_sms.group(4) or "").strip()
-        digits = re.sub(r"[\s-]+", "", who)
-        if re.fullmatch(r"\+?\d{7,15}", digits):
-            target_label, target_num = digits, digits
-        else:
-            cname, cnum = _lookup_contact(who)
-            if not cnum:
-                return f"Big Boss, SMS bhejne ke liye contacts mein '{who}' nahi mila."
-            target_label, target_num = cname, re.sub(r"[\s-]+", "", cnum)
-        enc_body = urllib.parse.quote(body)
-        _run(["am", "start", "--user", "0", "-a", "android.intent.action.SENDTO", "-d", f"smsto:{target_num}", "--es", "sms_body", body])
-        return f"Ji Big Boss, {target_label} ke liye SMS taiyar kar ke Messages khol diya hai."
+    # 9. Direct SMS (ANY Word Order)
+    if re.search(r"(sms|text message|एसएमएस)", cleaned, re.I):
+        sms_clean = re.sub(r"\s+(?:bhejo|bhej\s*do|send\s*karo|send|karo|भेजो|भेज\s*दो)$", "", cleaned, flags=re.I).strip()
+        m_sms = (
+            re.search(r"^(.+?)\s+(?:ko\s+|को\s+)(?:sms|text message|एसएमएस)\s*(?:bhejo\s+|send\s+|karo\s+|भेजो\s+)?[:\-]?\s*(.+)$", sms_clean, re.I)
+            or re.search(r"^(?:sms|text message|एसएमएस)\s+(?:bhejo\s+|send\s+|karo\s+|to\s+)?(.+?)\s+(?:ko\s+|को\s+)[:\-]?\s*(.+)$", sms_clean, re.I)
+        )
+        if m_sms:
+            who = (m_sms.group(1) or "").strip()
+            raw_msg = (m_sms.group(2) or "").strip()
+            digits = re.sub(r"[^\d+]", "", who)
+            if len(re.sub(r"[^\d]", "", digits)) >= 5:
+                num = digits
+                label = num
+            else:
+                cname, cnum = _lookup_contact(who)
+                if not cnum:
+                    return f"Big Boss, SMS ke liye contacts mein '{who}' nahi mila."
+                num = re.sub(r"[\s-]+", "", cnum)
+                label = cname
+            _run(["am", "start", "--user", "0", "-a", "android.intent.action.SENDTO", "-d", f"smsto:{num}", "--es", "sms_body", raw_msg])
+            return f"Ji Big Boss, {label} ko SMS bhejne ke liye Messages khol diya hai."
 
-# 10. WhatsApp Direct Message (Number OR Contact Name - Any Order)
-    wa_clean = re.sub(r"\s+(?:bhejo|bhej\s*do|send\s*karo|send|karo|भेजो|भेज\s*दो)$", "", cleaned, flags=re.I).strip()
-    m_wa = re.search(
-        r"(?:whatsapp|व्हाट्सएप)\s+(?:par\s+|per\s+|pe\s+|to\s+|पर\s+)?(.+?)\s+(?:ko\s+|को\s+)(?:message\s+|msg\s+|bhejo\s+|send\s+|भेजो\s+)?[:\-]?\s*(.+)$"
-        r"|(?:whatsapp|व्हाट्सएप)\s+(?:par\s+|per\s+|pe\s+|to\s+|पर\s+)?(\+?\d[\d\s-]{7,14}\d)\s+(?:ko\s+|को\s+)?(?:message\s+|msg\s+|bhejo\s+|send\s+|भेजो\s+)?[:\-]?\s*(.+)$",
-        wa_clean,
-        re.I,
-    )
-    if m_wa:
-        who = re.sub(r"^(?:par|per|pe|to|पर)\s+", "", (m_wa.group(1) or m_wa.group(3) or "").strip(), flags=re.I)
-        raw_msg = (m_wa.group(2) or m_wa.group(4) or "").strip()
-        digits = re.sub(r"[^\d]", "", who)
-        if len(digits) >= 10:
-            num = ("91" + digits) if len(digits) == 10 else digits
-            label = num
-        else:
-            cname, cnum = _lookup_contact(who)
-            if not cnum:
-                return f"Big Boss, WhatsApp ke liye contacts mein '{who}' nahi mila."
-            c_digits = re.sub(r"[^\d]", "", cnum)
-            num = ("91" + c_digits) if len(c_digits) == 10 else c_digits
-            label = cname
-        msg = urllib.parse.quote(raw_msg)
-        _run(["am", "start", "--user", "0", "-a", "android.intent.action.VIEW", "-d", f"https://wa.me/{num}?text={msg}"])
-        return f"Ji Big Boss, WhatsApp par {label} ke liye message taiyar kar ke khol diya hai."
+    # 10. WhatsApp Direct Message (ANY Word Order)
+    if re.search(r"(whatsapp|व्हाट्सएप)", cleaned, re.I):
+        wa_clean = re.sub(r"\s+(?:bhejo|bhej\s*do|send\s*karo|send|karo|likho|भेजो|भेज\s*दो)$", "", cleaned, flags=re.I).strip()
+        m_wa = (
+            re.search(r"^(?:whatsapp|व्हाट्सएप)\s+(?:par\s+|per\s+|pe\s+|to\s+|पर\s+)?(.+?)\s+(?:ko\s+|को\s+)(?:message\s+|msg\s+|bhejo\s+|send\s+|भेजो\s+)?[:\-]?\s*(.+)$", wa_clean, re.I)
+            or re.search(r"^(.+?)\s+(?:ko\s+|को\s+)(?:whatsapp|व्हाट्सएप)\s+(?:par\s+|per\s+|pe\s+|पर\s+)?(?:message\s+|msg\s+|bhejo\s+|send\s+|भेजो\s+)?[:\-]?\s*(.+)$", wa_clean, re.I)
+        )
+        if m_wa:
+            who = re.sub(r"^(?:par|per|pe|to|पर)\s+", "", (m_wa.group(1) or "").strip(), flags=re.I)
+            raw_msg = re.sub(r"^(?:message|msg|ki|ke)\s+", "", (m_wa.group(2) or "").strip(), flags=re.I)
+            digits = re.sub(r"[^\d]", "", who)
+            if len(digits) >= 10:
+                num = ("91" + digits) if len(digits) == 10 else digits
+                label = num
+            else:
+                cname, cnum = _lookup_contact(who)
+                if not cnum:
+                    return f"Big Boss, WhatsApp ke liye contacts mein '{who}' nahi mila."
+                c_digits = re.sub(r"[^\d]", "", cnum)
+                num = ("91" + c_digits) if len(c_digits) == 10 else c_digits
+                label = cname
+            msg = urllib.parse.quote(raw_msg)
+            _run(["am", "start", "--user", "0", "-a", "android.intent.action.VIEW", "-d", f"https://wa.me/{num}?text={msg}"])
+            return f"Ji Big Boss, WhatsApp par {label} ke liye message taiyar kar ke khol diya hai."
 
     # 11. Google Maps Navigation
     m_nav = re.search(r"(?:navigate\s+to|directions\s+to|rasta\s+dikhao)\s+(.+)|^(.+?)\s+(?:ka\s+rasta\s+dikhao|le\s+chalo|navigate\s+karo)$", cleaned, re.I)
