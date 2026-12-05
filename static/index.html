@@ -267,70 +267,44 @@
 </style>
 
 <style id="rolex-mini-mode-style">
-  @keyframes rolexOuterBlueGlow {
-    0%, 100% {
-      box-shadow:
-        0 4px 8px rgba(2, 6, 23, 0.85),
-        inset 0 2px 3px rgba(125, 211, 252, 0.45),
-        inset 0 -3px 5px rgba(2, 6, 23, 0.9),
-        0 0 10px 2px rgba(37, 99, 235, 0.8),
-        0 0 20px 4px rgba(56, 189, 248, 0.45);
-    }
-    50% {
-      box-shadow:
-        0 4px 10px rgba(2, 6, 23, 0.9),
-        inset 0 2px 4px rgba(186, 230, 253, 0.65),
-        inset 0 -3px 5px rgba(2, 6, 23, 0.95),
-        0 0 14px 3px rgba(59, 130, 246, 0.95),
-        0 0 28px 7px rgba(56, 189, 248, 0.72);
-    }
-  }
-
   #rolexMiniModeBtn {
-    width: 38px;
-    height: 38px;
-    min-width: 38px;
-    border-radius: 50%;
-    border: 1.5px solid rgba(96, 165, 250, 0.85);
-    background:
-      radial-gradient(circle at 30% 25%, rgba(96, 165, 250, 0.45) 0%, rgba(29, 78, 216, 0.25) 35%, transparent 65%),
-      linear-gradient(145deg, #0f295a 0%, #071636 55%, #030a1c 100%);
-    color: #e0f2fe;
-    font-size: 15px;
+    height: 36px;
+    min-width: 68px;
+    padding: 0 12px;
+    border-radius: 12px;
+    border: 1.5px solid #38bdf8;
+    background: linear-gradient(180deg, #0b1b36 0%, #050c1a 100%);
+    box-shadow:
+      0 0 10px rgba(14, 165, 233, 0.55),
+      inset 0 1px 1px rgba(186, 230, 253, 0.35);
+    color: #f8fafc;
+    font-size: 12px;
     font-weight: 700;
-    line-height: 1;
-    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9), 0 0 8px rgba(125, 211, 252, 0.7);
+    letter-spacing: 0.3px;
     display: inline-flex;
     align-items: center;
     justify-content: center;
+    gap: 4px;
     cursor: pointer;
     flex-shrink: 0;
     margin-left: 0;
     margin-right: 8px;
-    overflow: visible;
     -webkit-tap-highlight-color: transparent;
-    animation: rolexOuterBlueGlow 2.2s infinite ease-in-out;
-    transition: transform 0.15s ease, filter 0.2s ease;
-  }
-
-  #rolexMiniModeBtn:hover {
-    filter: brightness(1.12);
+    transition: transform 0.14s ease, box-shadow 0.2s ease, border-color 0.2s ease;
   }
 
   #rolexMiniModeBtn:active {
-    transform: translateY(2px) scale(0.94);
+    transform: scale(0.95);
     box-shadow:
-      0 1px 3px rgba(2, 6, 23, 0.9),
-      inset 0 2px 6px rgba(2, 6, 23, 0.95),
-      0 0 14px 3px rgba(56, 189, 248, 0.9);
+      0 0 16px rgba(56, 189, 248, 0.9),
+      inset 0 1px 2px rgba(186, 230, 253, 0.5);
   }
 
   #rolexMiniModeBtn.mini-active {
-    border-color: #bae6fd;
-    background:
-      radial-gradient(circle at 30% 25%, rgba(125, 211, 252, 0.55) 0%, rgba(37, 99, 235, 0.35) 40%, transparent 70%),
-      linear-gradient(145deg, #173b7d 0%, #091e47 55%, #040d24 100%);
-    color: #ffffff;
+    border-color: #7dd3fc;
+    box-shadow:
+      0 0 14px rgba(56, 189, 248, 0.85),
+      inset 0 1px 2px rgba(224, 242, 254, 0.55);
   }
 
   .rolex-reply-minimized {
@@ -2534,6 +2508,12 @@ if (obj && obj.type === 'open_url' && obj.url) { const _a = document.createEleme
   let targetSection = null;
   let miniBtn = null;
 
+  function labelHtml(min) {
+    return min
+      ? '<span style="color:#facc15;">&#9650;</span><span>Show</span>'
+      : '<span style="color:#facc15;">&#9660;</span><span>Mini</span>';
+  }
+
   function findReplySection() {
     const bySelector =
       document.getElementById("chatBox") ||
@@ -2582,8 +2562,8 @@ if (obj && obj.type === 'open_url' && obj.url) { const _a = document.createEleme
     }
     document.body.classList.toggle("rolex-mini-screen", isMinimized);
     miniBtn.classList.toggle("mini-active", isMinimized);
-    miniBtn.innerHTML = isMinimized ? "&#9650;" : "&#9660;";
-    miniBtn.title = isMinimized ? "Expand Reply Section" : "Minimize Reply Section";
+    miniBtn.innerHTML = labelHtml(isMinimized);
+    miniBtn.title = isMinimized ? "Show Reply Section" : "Minimize Reply Section";
   }
 
   function initMiniModeBtn() {
@@ -2598,7 +2578,7 @@ if (obj && obj.type === 'open_url' && obj.url) { const _a = document.createEleme
       miniBtn = document.createElement("button");
       miniBtn.type = "button";
       miniBtn.id = "rolexMiniModeBtn";
-      miniBtn.innerHTML = "&#9660;";
+      miniBtn.innerHTML = labelHtml(false);
       miniBtn.title = "Minimize Reply Section";
 
       miniBtn.addEventListener("click", (e) => {
