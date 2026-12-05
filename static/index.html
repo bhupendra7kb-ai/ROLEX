@@ -313,114 +313,53 @@
 </style>
 
 <style id="rolex-mini-glassy-hud-style">
-  @keyframes rolexDeepRoomAmbience {
-    0%, 100% {
-      box-shadow:
-        inset 0 0 130px rgba(1, 4, 15, 0.98),
-        inset 0 28px 60px rgba(15, 42, 94, 0.42),
-        inset 0 -36px 70px rgba(1, 3, 12, 0.99);
-    }
-    50% {
-      box-shadow:
-        inset 0 0 155px rgba(1, 5, 18, 0.99),
-        inset 0 34px 72px rgba(23, 62, 130, 0.52),
-        inset 0 -42px 80px rgba(1, 3, 12, 1);
-    }
-  }
-
-  @keyframes rolexCmdBubbleFloatMid {
-    0%, 100% {
-      transform: translateX(-50%) translateY(0px);
-    }
-    50% {
-      transform: translateX(-50%) translateY(-10px);
-    }
-  }
-
   #rolexMiniGlassyHud {
-    display: none;
-    position: fixed;
-    top: 0;
-    right: 0;
-    bottom: 0;
-    left: 0;
-    width: 100vw;
-    height: 100vh;
-    margin: 0;
-    padding: 0;
-    border-radius: 0;
-    z-index: 5;
-    pointer-events: none;
-    background:
-      radial-gradient(ellipse at 50% 35%, rgba(16, 46, 104, 0.46) 0%, rgba(5, 16, 42, 0.88) 52%, rgba(1, 5, 16, 0.99) 100%),
-      linear-gradient(
-        180deg,
-        rgba(8, 24, 58, 0.78) 0%,
-        rgba(3, 10, 26, 0.92) 48%,
-        rgba(1, 4, 13, 0.99) 100%
-      ),
-      repeating-linear-gradient(
-        135deg,
-        rgba(56, 189, 248, 0.025) 0px,
-        rgba(56, 189, 248, 0.025) 2px,
-        transparent 2px,
-        transparent 18px
-      );
-    backdrop-filter: blur(28px) saturate(145%) contrast(112%);
-    -webkit-backdrop-filter: blur(28px) saturate(145%) contrast(112%);
-    animation: rolexDeepRoomAmbience 4s infinite ease-in-out;
-  }
-
-  #rolexMiniGlassyHud::before {
-    content: "";
+    display: none !important;
     position: fixed;
     inset: 0;
-    border-radius: 0;
-    border: 1px solid rgba(56, 139, 235, 0.16);
+    width: 100vw;
+    height: 100vh;
+    z-index: 4;
+    pointer-events: none;
     background:
-      linear-gradient(90deg, rgba(1, 4, 14, 0.78) 0%, transparent 14%, transparent 86%, rgba(1, 4, 14, 0.78) 100%),
-      linear-gradient(180deg, rgba(15, 42, 94, 0.24) 0%, transparent 18%, transparent 80%, rgba(1, 3, 12, 0.88) 100%);
-    pointer-events: none;
-  }
-
-  #rolexMiniGlassyHud::after {
-    content: "";
-    position: fixed;
-    top: -12%;
-    left: -20%;
-    width: 72%;
-    height: 120%;
-    background: linear-gradient(
-      108deg,
-      rgba(59, 130, 246, 0.08) 0%,
-      rgba(29, 78, 216, 0.03) 36%,
-      transparent 68%
-    );
-    transform: skewX(-14deg);
-    pointer-events: none;
+      radial-gradient(ellipse at 50% 38%, rgba(16, 46, 104, 0.42) 0%, rgba(4, 14, 36, 0.9) 56%, rgba(1, 5, 16, 0.98) 100%),
+      linear-gradient(180deg, rgba(7, 22, 54, 0.82) 0%, rgba(2, 8, 22, 0.96) 100%);
+    backdrop-filter: blur(16px) saturate(135%);
+    -webkit-backdrop-filter: blur(16px) saturate(135%);
+    box-shadow:
+      inset 0 0 95px rgba(1, 4, 15, 0.95),
+      inset 0 18px 36px rgba(15, 42, 94, 0.35);
   }
 
   body.rolex-mini-hud-active #rolexMiniGlassyHud {
-    display: block;
+    display: block !important;
   }
 
   body.rolex-mini-hud-active .rolex-reply-minimized {
     display: none !important;
   }
 
+  @keyframes rolexCmdBubbleFloatSmooth {
+    0%, 100% {
+      transform: translate3d(-50%, 0px, 0);
+    }
+    50% {
+      transform: translate3d(-50%, -8px, 0);
+    }
+  }
+
   .rolex-cmd-bubble-bottom-mid {
     position: fixed !important;
     left: 50% !important;
     right: auto !important;
-    bottom: 26px !important;
+    bottom: 24px !important;
     top: auto !important;
-    margin-left: 0 !important;
-    margin-right: 0 !important;
     z-index: 30 !important;
-    animation: rolexCmdBubbleFloatMid 2.8s ease-in-out infinite !important;
+    will-change: transform;
+    animation: rolexCmdBubbleFloatSmooth 3s ease-in-out infinite !important;
     box-shadow:
-      0 0 24px rgba(56, 189, 248, 0.65),
-      0 12px 28px rgba(1, 4, 15, 0.85) !important;
+      0 0 20px rgba(56, 189, 248, 0.55),
+      0 10px 24px rgba(1, 4, 15, 0.8) !important;
   }
 
   #rolexMiniGlassyBadge {
@@ -2804,47 +2743,39 @@ if (obj && obj.type === 'open_url' && obj.url) { const _a = document.createEleme
 
 <script id="rolex-mini-glassy-hud-script">
 (function() {
+  let syncTimer = null;
+
   function ensureHud() {
     let hud = document.getElementById("rolexMiniGlassyHud");
     if (!hud) {
       hud = document.createElement("div");
       hud.id = "rolexMiniGlassyHud";
       document.body.appendChild(hud);
-    } else {
-      const badge = hud.querySelector("#rolexMiniGlassyBadge");
-      if (badge) badge.remove();
     }
     return hud;
   }
 
-  function isInHeaderOrHistory(el) {
-    if (!el) return true;
-    const rect = el.getBoundingClientRect();
-    const header = el.closest("header, nav, .top-bar, .app-header, .header");
-    if (header) return true;
-    if (rect.top < 110) return true;
-    return false;
+  function isMiniActiveNow() {
+    const btn = document.getElementById("rolexMiniModeBtn");
+    if (btn && (btn.classList.contains("mini-active") || btn.getAttribute("aria-pressed") === "true" || /show/i.test(btn.textContent || ""))) {
+      return true;
+    }
+    return !!document.querySelector(".rolex-reply-minimized");
   }
 
-  function findCommandBubble() {
-    const all = Array.from(document.querySelectorAll("button, div, span, img, [role='button']"));
-    for (const el of all) {
+  function findCmdBubble() {
+    const explicit = document.querySelector(
+      "#rolexCmdBubble, #commandBubble, .rolex-cmd-bubble, .command-bubble, .rc-floating-bubble, .floating-bubble"
+    );
+    if (explicit && !explicit.closest("header, nav, .top-bar, .header")) {
+      return explicit;
+    }
+    const candidates = Array.from(document.querySelectorAll("button, div, [role='button']"));
+    for (const el of candidates) {
       if (!el || el.id === "rolexMiniGlassyHud" || el.id === "rolexMiniModeBtn") continue;
-      if (el.closest("#rolexMiniGlassyHud")) continue;
-      if (isInHeaderOrHistory(el)) continue;
-
-      const id = (el.id || "").toLowerCase();
-      const cls = ((el.className && String(el.className)) || "").toLowerCase();
-      const title = ((el.getAttribute && (el.getAttribute("title") || el.getAttribute("aria-label") || "")) || "").toLowerCase();
-      const style = window.getComputedStyle(el);
-      const isFixedOrFloat = style.position === "fixed" || style.position === "sticky";
-      const rect = el.getBoundingClientRect();
-
-      const matchesCmdBubble =
-        /cmd.*bubble|command.*bubble|rc-bubble|floating-rc|mini-bubble|bubble-btn|rolex-bubble/i.test(id + " " + cls + " " + title) ||
-        (isFixedOrFloat && rect.width >= 38 && rect.width <= 130 && rect.height >= 38 && rect.height <= 130 && rect.top > window.innerHeight * 0.45);
-
-      if (matchesCmdBubble) {
+      if (el.closest("#rolexMiniGlassyHud, header, nav, .top-bar, .header")) continue;
+      const meta = ((el.id || "") + " " + (el.className || "") + " " + (el.getAttribute("title") || "") + " " + (el.getAttribute("aria-label") || "")).toLowerCase();
+      if (/bubble|floating|rc-?btn|cmd-?icon/i.test(meta)) {
         return el;
       }
     }
@@ -2852,39 +2783,29 @@ if (obj && obj.type === 'open_url' && obj.url) { const _a = document.createEleme
   }
 
   function syncHudState() {
+    syncTimer = null;
     ensureHud();
-    const btn = document.getElementById("rolexMiniModeBtn");
-    const isMini = !!(btn && btn.classList.contains("mini-active"));
+    const isMini = isMiniActiveNow();
     document.body.classList.toggle("rolex-mini-hud-active", isMini);
 
-    document.querySelectorAll(".rolex-rc-floating-mid").forEach(el => {
-      el.classList.remove("rolex-rc-floating-mid");
+    const bubble = findCmdBubble();
+    document.querySelectorAll(".rolex-cmd-bubble-bottom-mid").forEach(el => {
+      if (el !== bubble) el.classList.remove("rolex-cmd-bubble-bottom-mid");
     });
-
-    const cmdBubble = findCommandBubble();
-    if (cmdBubble) {
-      cmdBubble.classList.add("rolex-cmd-bubble-bottom-mid");
+    if (bubble) {
+      bubble.classList.toggle("rolex-cmd-bubble-bottom-mid", isMini);
     }
   }
 
-  document.addEventListener("click", (e) => {
-    if (e.target && e.target.closest("#rolexMiniModeBtn")) {
-      setTimeout(syncHudState, 30);
-    }
-  }, true);
-
-  const observer = new MutationObserver(() => syncHudState());
-
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", () => {
-      setTimeout(syncHudState, 250);
-      observer.observe(document.body, { childList: true, subtree: true, attributes: true });
-    });
-  } else {
-    setTimeout(syncHudState, 250);
-    observer.observe(document.body, { childList: true, subtree: true, attributes: true });
+  function scheduleSync() {
+    if (syncTimer) return;
+    syncTimer = setTimeout(syncHudState, 80);
   }
-  setInterval(syncHudState, 1000);
+
+  document.addEventListener("click", scheduleSync, true);
+  window.addEventListener("load", scheduleSync);
+  if (document.readyState !== "loading") scheduleSync();
+  else document.addEventListener("DOMContentLoaded", scheduleSync);
 })();
 </script>
 
