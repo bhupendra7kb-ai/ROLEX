@@ -2157,6 +2157,9 @@ if (obj && obj.type === 'open_url' && obj.url) { const _a = document.createEleme
       input.value = cmd.trim();
       input.dispatchEvent(new Event("input", { bubbles: true }));
       sendBtn.click();
+    } else {
+      const micBtn = document.getElementById("micBtn") || document.querySelector("button[title*='Voice'], button[aria-label*='mic']");
+      if (micBtn) setTimeout(() => micBtn.click(), 350);
     }
   };
 })();

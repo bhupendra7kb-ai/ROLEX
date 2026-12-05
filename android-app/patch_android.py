@@ -82,6 +82,19 @@ import java.util.regex.Pattern;
 
 public class RolexVoiceService extends Service implements RecognitionListener {
     private static final String CHANNEL_ID = "rolex_voice_channel";
+    public static RolexVoiceService instance = null;
+
+    public static void pauseNow() {
+        if (instance != null && instance.mainHandler != null) {
+            instance.mainHandler.post(() -> instance.pauseVosk());
+        }
+    }
+
+    public static void resumeNow() {
+        if (instance != null && instance.mainHandler != null) {
+            instance.mainHandler.postDelayed(() -> instance.startVoskListening(), 600);
+        }
+    }
     private Model model;
     private SpeechService speechService;
     private Handler mainHandler;
@@ -94,6 +107,7 @@ public class RolexVoiceService extends Service implements RecognitionListener {
     @Override
     public void onCreate() {
         super.onCreate();
+        instance = this;
         mainHandler = new Handler(Looper.getMainLooper());
         createNotificationChannel();
         Notification notif = buildNotification("Silent Wake-Word Active (Hey Rolex)");
@@ -149,7 +163,8 @@ public class RolexVoiceService extends Service implements RecognitionListener {
                 speechService.shutdown();
                 speechService = null;
             }
-            Recognizer rec = new Recognizer(model, 16000.0f);
+            String grammar = "[\"rolex\", \"hey rolex\", \"hi rolex\", \"o rolex\", \"ae rolex\", \"a rolex\", \"oye rolex\", \"sun rolex\", \"relax\", \"roll ex\", \"[unk]\"]";
+            Recognizer rec = new Recognizer(model, 16000.0f, grammar);
             speechService = new SpeechService(rec, 16000.0f);
             speechService.startListening(this);
         } catch (Exception e) {
@@ -178,11 +193,9 @@ public class RolexVoiceService extends Service implements RecognitionListener {
             if (m.find()) {
                 long now = System.currentTimeMillis();
                 if (now - lastTriggerMs < 3500) return;
-                String cmd = m.group(1) != null ? m.group(1).trim() : "";
-                if (!isFinal && cmd.isEmpty()) return;
                 lastTriggerMs = now;
                 pauseVosk();
-                launchAppWithCommand(cmd);
+                launchAppWithCommand("");
             }
         } catch (Exception ignored) {}
     }
@@ -323,12 +336,14 @@ public class MainActivity extends BridgeActivity {
     public void onResume() {
         super.onResume();
         isAppInForeground = true;
+        RolexVoiceService.pauseNow();
     }
 
     @Override
     public void onPause() {
         super.onPause();
         isAppInForeground = false;
+        RolexVoiceService.resumeNow();
     }
 }
 """
