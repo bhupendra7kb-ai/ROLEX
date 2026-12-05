@@ -227,13 +227,9 @@
   </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <style id="rolex-rc-bubble-style">
-  @keyframes rcReactorSpin {
-    0% { transform: rotate(0deg); }
-    100% { transform: rotate(360deg); }
-  }
   @keyframes rcReactorPulse {
-    0%, 100% { box-shadow: 0 0 10px rgba(56, 189, 248, 0.8), 0 0 22px rgba(14, 165, 233, 0.5); }
-    50% { box-shadow: 0 0 16px rgba(56, 189, 248, 1), 0 0 32px rgba(14, 165, 233, 0.8); }
+    0%, 100% { box-shadow: 0 0 10px rgba(0, 225, 255, 0.75), 0 0 22px rgba(14, 165, 233, 0.45); }
+    50% { box-shadow: 0 0 16px rgba(0, 240, 255, 1), 0 0 32px rgba(14, 165, 233, 0.75); }
   }
   #rolexRcBubble {
     position: fixed;
@@ -247,8 +243,8 @@
     align-items: center;
     justify-content: center;
     overflow: hidden;
-    background: #020617;
-    border: 1.5px solid #38bdf8;
+    background: #020617 url('/static/arcreactor.png?v=9') center/cover no-repeat;
+    border: 1.5px solid rgba(56, 189, 248, 0.85);
     cursor: grab;
     user-select: none;
     touch-action: none;
@@ -258,13 +254,12 @@
   #rolexRcBubble.rc-visible {
     display: flex !important;
   }
-  #rolexRcBubble img {
+  #rolexRcBubble canvas {
     width: 100%;
     height: 100%;
+    display: block;
     border-radius: 50%;
-    object-fit: cover;
     pointer-events: none;
-    animation: rcReactorSpin 4.5s linear infinite;
   }
   .rc-cmd-hidden {
     display: none !important;
@@ -2193,6 +2188,8 @@ if (obj && obj.type === 'open_url' && obj.url) { const _a = document.createEleme
   let sendBtn = null;
   let micBtn = null;
   let bubble = null;
+  let rcCanvas = null;
+  let rcCtx = null;
 
   function findElements() {
     inputEl = document.querySelector("textarea, input[type='text']");
@@ -2204,12 +2201,18 @@ if (obj && obj.type === 'open_url' && obj.url) { const _a = document.createEleme
     return !!(cmdContainer && inputEl);
   }
 
-  function getReactorSrc() {
-    const imgs = Array.from(document.querySelectorAll("img"));
-    const match = imgs.find(i => /arc|reactor|logo|orb|rolex/i.test((i.src || "") + " " + (i.id || "") + " " + (i.className || "")));
-    if (match && match.src) return match.src;
-    if (imgs.length > 0 && imgs[0].src) return imgs[0].src;
-    return "/static/arc_reactor.png";
+  function startMirrorLoop() {
+    function draw() {
+      if (bubble && bubble.classList.contains("rc-visible") && rcCtx) {
+        const src = document.getElementById("hdrArcCanvas") || document.getElementById("liveArcCanvas");
+        if (src && src.width > 0 && src.height > 0) {
+          rcCtx.clearRect(0, 0, rcCanvas.width, rcCanvas.height);
+          rcCtx.drawImage(src, 0, 0, rcCanvas.width, rcCanvas.height);
+        }
+      }
+      requestAnimationFrame(draw);
+    }
+    requestAnimationFrame(draw);
   }
 
   function clearCollapseTimer() {
@@ -2306,11 +2309,14 @@ if (obj && obj.type === 'open_url' && obj.url) { const _a = document.createEleme
     bubble.id = "rolexRcBubble";
     bubble.title = "ROLEX Command Bubble";
 
-    const img = document.createElement("img");
-    img.src = getReactorSrc();
-    img.alt = "RC";
-    bubble.appendChild(img);
+    rcCanvas = document.createElement("canvas");
+    rcCanvas.width = 110;
+    rcCanvas.height = 110;
+    rcCtx = rcCanvas.getContext("2d");
+    bubble.appendChild(rcCanvas);
     document.body.appendChild(bubble);
+
+    startMirrorLoop();
 
     makeDraggable(bubble, () => {
       showCommandBar();
