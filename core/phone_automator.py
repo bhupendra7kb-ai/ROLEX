@@ -338,7 +338,7 @@ def execute_phone_action(user_text: str) -> str | None:
 
     # 10. WhatsApp Direct Message (ANY Word Order)
     if re.search(r"(whatsapp|व्हाट्सएप)", cleaned, re.I):
-        wa_clean = re.sub(r"\s+(?:bhejo|bhej\s*do|send\s*karo|send|karo|likho|भेजो|भेज\s*दो)$", "", cleaned, flags=re.I).strip()
+        wa_clean = re.sub(r"\s+(?:bhejo|bejo|bhej\s*do|bhej|send\s*karo|send|karo|likho|भेजो|भेज\s*दो)$", "", cleaned, flags=re.I).strip()
         m_wa = (
             re.search(r"^(?:whatsapp|व्हाट्सएप)\s+(?:par\s+|per\s+|pe\s+|to\s+|पर\s+)?(.+?)\s+(?:ko\s+|को\s+)(?:message\s+|msg\s+|bhejo\s+|send\s+|भेजो\s+)?[:\-]?\s*(.+)$", wa_clean, re.I)
             or re.search(r"^(.+?)\s+(?:ko\s+|को\s+)(?:whatsapp|व्हाट्सएप)\s+(?:par\s+|per\s+|pe\s+|पर\s+)?(?:message\s+|msg\s+|bhejo\s+|send\s+|भेजो\s+)?[:\-]?\s*(.+)$", wa_clean, re.I)
