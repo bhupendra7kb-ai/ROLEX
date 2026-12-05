@@ -374,56 +374,82 @@
 </style>
 
 <style id="rolex-3d-crystal-cmd-style">
-  @keyframes rolexCrystalShimmer {
+  @keyframes rolexCornerShinePulse {
     0%, 100% {
-      box-shadow:
-        0 10px 24px rgba(2, 6, 23, 0.75),
-        0 0 18px rgba(56, 189, 248, 0.35),
-        inset 0 2px 3px rgba(224, 242, 254, 0.75),
-        inset 0 -3px 6px rgba(3, 105, 161, 0.65);
+      filter: drop-shadow(0 0 9px rgba(125, 211, 252, 0.55)) drop-shadow(0 8px 18px rgba(2, 6, 23, 0.72));
     }
     50% {
-      box-shadow:
-        0 12px 28px rgba(2, 6, 23, 0.85),
-        0 0 26px rgba(125, 211, 252, 0.55),
-        inset 0 2px 4px rgba(255, 255, 255, 0.9),
-        inset 0 -3px 6px rgba(14, 165, 233, 0.75);
+      filter: drop-shadow(0 0 15px rgba(186, 230, 253, 0.85)) drop-shadow(0 10px 22px rgba(2, 6, 23, 0.82));
     }
+  }
+
+  .rolex-crystal-cmd-wrap {
+    position: relative !important;
+    padding: 2px !important;
+    border-radius: 18px !important;
+    background: linear-gradient(
+      135deg,
+      rgba(224, 242, 254, 0.92) 0%,
+      rgba(56, 189, 248, 0.55) 35%,
+      rgba(14, 165, 233, 0.25) 68%,
+      rgba(186, 230, 253, 0.88) 100%
+    ) !important;
+    clip-path: polygon(
+      18px 0%,
+      100% 0%,
+      100% calc(100% - 18px),
+      calc(100% - 18px) 100%,
+      0% 100%,
+      0% 18px
+    ) !important;
+    animation: rolexCornerShinePulse 2.8s infinite ease-in-out !important;
   }
 
   .rolex-crystal-cmd-box {
     position: relative !important;
     overflow: hidden !important;
-    border-radius: 20px !important;
-    border: 1.5px solid rgba(125, 211, 252, 0.72) !important;
+    border-radius: 16px !important;
+    border: 1px solid rgba(186, 230, 253, 0.55) !important;
+    clip-path: polygon(
+      17px 0%,
+      100% 0%,
+      100% calc(100% - 17px),
+      calc(100% - 17px) 100%,
+      0% 100%,
+      0% 17px
+    ) !important;
     background:
-      linear-gradient(125deg,
-        rgba(255, 255, 255, 0.24) 0%,
-        rgba(125, 211, 252, 0.14) 24%,
-        rgba(14, 165, 233, 0.18) 52%,
-        rgba(8, 29, 66, 0.88) 82%,
-        rgba(4, 13, 33, 0.96) 100%
-      ),
-      linear-gradient(160deg, #1d4ed8 0%, #0f295a 38%, #071530 74%, #030a1a 100%) !important;
-    backdrop-filter: blur(14px) saturate(155%) !important;
-    -webkit-backdrop-filter: blur(14px) saturate(155%) !important;
-    animation: rolexCrystalShimmer 3s infinite ease-in-out !important;
+      radial-gradient(circle at 15% 15%, rgba(224, 242, 254, 0.36) 0%, transparent 48%),
+      radial-gradient(circle at 85% 85%, rgba(125, 211, 252, 0.28) 0%, transparent 52%),
+      linear-gradient(
+        135deg,
+        rgba(125, 211, 252, 0.34) 0%,
+        rgba(56, 189, 248, 0.22) 28%,
+        rgba(15, 41, 90, 0.86) 65%,
+        rgba(7, 21, 48, 0.95) 100%
+      ) !important;
+    box-shadow:
+      inset 0 2px 3px rgba(255, 255, 255, 0.72),
+      inset 0 -3px 6px rgba(3, 105, 161, 0.65),
+      inset 2px 0 4px rgba(186, 230, 253, 0.35),
+      inset -2px 0 4px rgba(2, 6, 23, 0.75) !important;
+    backdrop-filter: blur(14px) saturate(160%) !important;
+    -webkit-backdrop-filter: blur(14px) saturate(160%) !important;
   }
 
   .rolex-crystal-cmd-box::before {
     content: "";
     position: absolute;
-    top: 0;
-    left: -35%;
-    width: 65%;
-    height: 55%;
-    background: linear-gradient(
-      115deg,
-      rgba(255, 255, 255, 0.42) 0%,
-      rgba(186, 230, 253, 0.18) 48%,
-      transparent 100%
-    );
-    transform: skewX(-22deg);
+    inset: 0;
+    background:
+      linear-gradient(110deg, rgba(255, 255, 255, 0.35) 0%, rgba(186, 230, 253, 0.12) 32%, transparent 60%),
+      repeating-linear-gradient(
+        90deg,
+        rgba(255, 255, 255, 0.04) 0px,
+        rgba(255, 255, 255, 0.04) 2px,
+        transparent 2px,
+        transparent 8px
+      );
     pointer-events: none;
     z-index: 1;
   }
@@ -435,16 +461,18 @@
 
   .rolex-crystal-cmd-box textarea,
   .rolex-crystal-cmd-box input[type="text"] {
-    background: rgba(6, 18, 42, 0.58) !important;
+    background: rgba(8, 25, 58, 0.52) !important;
     color: #f0f9ff !important;
-    border: 1px solid rgba(125, 211, 252, 0.35) !important;
-    border-radius: 12px !important;
-    box-shadow: inset 0 2px 5px rgba(2, 6, 23, 0.65) !important;
+    border: 1px solid rgba(186, 230, 253, 0.42) !important;
+    border-radius: 10px !important;
+    box-shadow:
+      inset 0 2px 5px rgba(2, 6, 23, 0.6),
+      0 0 8px rgba(125, 211, 252, 0.22) !important;
   }
 
   .rolex-crystal-cmd-box textarea::placeholder,
   .rolex-crystal-cmd-box input[type="text"]::placeholder {
-    color: rgba(186, 230, 253, 0.72) !important;
+    color: rgba(224, 242, 254, 0.78) !important;
   }
 </style>
 
@@ -2789,6 +2817,13 @@ if (obj && obj.type === 'open_url' && obj.url) { const _a = document.createEleme
       inputEl.closest("form, .input-bar, .chat-input, .command-bar, .composer, footer") ||
       inputEl.parentElement;
     if (!box) return;
+
+    if (box.parentElement && !box.parentElement.classList.contains("rolex-crystal-cmd-wrap")) {
+      const wrap = document.createElement("div");
+      wrap.className = "rolex-crystal-cmd-wrap";
+      box.parentElement.insertBefore(wrap, box);
+      wrap.appendChild(box);
+    }
 
     box.classList.add("rolex-crystal-cmd-box");
   }
