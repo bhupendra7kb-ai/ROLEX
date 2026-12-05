@@ -1,3 +1,4 @@
+import urllib.request
 import json
 import re
 import subprocess
@@ -430,16 +431,27 @@ def execute_phone_action(user_text: str) -> str | None:
         is_spotify = bool(re.search(r"(spotify|स्पॉटिफाई)", low))
         if q_clean:
             enc = urllib.parse.quote(q_clean)
-            app_label = "Spotify" if is_spotify else "YT Music"
             if is_spotify:
                 _run(["am", "start", "--user", "0", "-a", "android.intent.action.VIEW", "-d", f"spotify:search:{enc}"])
-                return f"Ji Big Boss, {app_label} par '{q_clean}' khol diya hai."
-            # Open YT Music search URL directly (reliably launches YT Music app with query)
-            _run(["am", "start", "--user", "0", "-a", "android.intent.action.VIEW", "-d", f"https://music.youtube.com/search?q={enc}"])
+                return f"Ji Big Boss, Spotify par '{q_clean}' khol diya hai."
             if wants_play:
-                _run(["am", "start", "--user", "0", "-a", "android.media.action.MEDIA_PLAY_FROM_SEARCH", "-p", "com.google.android.apps.youtube.music", "--es", "query", q_clean])
-                return f"Ji Big Boss, {app_label} par '{q_clean}' search aur play kar diya hai."
-            return f"Ji Big Boss, {app_label} par '{q_clean}' search kar diya hai."
+                vid_id = ""
+                try:
+                    req = urllib.request.Request(
+                        f"https://www.youtube.com/results?search_query={enc}",
+                        headers={"User-Agent": "Mozilla/5.0"}
+                    )
+                    html = urllib.request.urlopen(req, timeout=4).read().decode("utf-8", errors="ignore")
+                    m_vid = re.search(r'"videoId":"([a-zA-Z0-9_-]{11})"', html)
+                    if m_vid:
+                        vid_id = m_vid.group(1)
+                except Exception:
+                    vid_id = ""
+                if vid_id:
+                    _run(["am", "start", "--user", "0", "-a", "android.intent.action.VIEW", "-d", f"https://music.youtube.com/watch?v={vid_id}"])
+                    return f"Ji Big Boss, YT Music par '{q_clean}' play kar diya hai."
+            _run(["am", "start", "--user", "0", "-a", "android.intent.action.VIEW", "-d", f"https://music.youtube.com/search?q={enc}"])
+            return f"Ji Big Boss, YT Music par '{q_clean}' search kar diya hai."
 
     # 13. Google Search
     m_gg = re.search(r"(?:(?:google|गूगल)\s+(?:par|pe|mein|me|पर|में)\s+(.+?)\s*(?:search karo|dhundo|batao|dikhao|खोजो|दिखाओ)|search\s+(.+?)\s+on\s+google)", cleaned, re.I)
