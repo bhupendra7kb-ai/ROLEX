@@ -434,6 +434,7 @@ def execute_phone_action(user_text: str) -> str | None:
             if is_spotify:
                 _run(["am", "start", "--user", "0", "-a", "android.intent.action.VIEW", "-d", f"spotify:search:{enc}"])
                 return f"Ji Big Boss, Spotify par '{q_clean}' khol diya hai."
+            ytm_pkg = "com.google.android.apps.youtube.music"
             if wants_play:
                 vid_id = ""
                 try:
@@ -448,9 +449,13 @@ def execute_phone_action(user_text: str) -> str | None:
                 except Exception:
                     vid_id = ""
                 if vid_id:
-                    _run(["am", "start", "--user", "0", "-a", "android.intent.action.VIEW", "-d", f"https://music.youtube.com/watch?v={vid_id}"])
+                    rc, out = _run(["am", "start", "--user", "0", "-a", "android.intent.action.VIEW", "-p", ytm_pkg, "-d", f"https://music.youtube.com/watch?v={vid_id}"])
+                    if rc != 0 or "Error:" in (out or ""):
+                        _run(["am", "start", "--user", "0", "-a", "android.intent.action.VIEW", "-d", f"https://music.youtube.com/watch?v={vid_id}"])
                     return f"Ji Big Boss, YT Music par '{q_clean}' play kar diya hai."
-            _run(["am", "start", "--user", "0", "-a", "android.intent.action.VIEW", "-d", f"https://music.youtube.com/search?q={enc}"])
+            rc2, out2 = _run(["am", "start", "--user", "0", "-a", "android.intent.action.VIEW", "-p", ytm_pkg, "-d", f"https://music.youtube.com/search?q={enc}"])
+            if rc2 != 0 or "Error:" in (out2 or ""):
+                _run(["am", "start", "--user", "0", "-a", "android.intent.action.VIEW", "-d", f"https://music.youtube.com/search?q={enc}"])
             return f"Ji Big Boss, YT Music par '{q_clean}' search kar diya hai."
 
     # 13. Google Search
