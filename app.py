@@ -262,7 +262,23 @@ async def run_hard_update(request: web.Request) -> web.StreamResponse:
         return resp
 
 def create_app() -> web.Application:
+    async def api_voice_cmd(request):
+        try:
+            data = await request.json()
+            msg = (data.get('message') or '').strip()
+            if not msg:
+                return web.json_response({'reply': '', 'open_url': ''})
+            import core.phone_automator as _pa_mod
+            reply = execute_phone_action(msg)
+            open_url = getattr(_pa_mod, 'LAST_LAUNCH_URL', '')
+            if not reply:
+                reply = 'Ji Big Boss, command samajh nahi aaya.'
+            return web.json_response({'reply': reply, 'open_url': open_url})
+        except Exception as exc:
+            return web.json_response({'reply': f'Error: {exc}', 'open_url': ''})
+
     app = web.Application(client_max_size=25 * 1024 * 1024)
+    app.router.add_post("/api/voice_cmd", api_voice_cmd)
     app.router.add_get("/", home)
     app.router.add_get("/api/update/check", check_update)
     app.router.add_post("/api/update/now", run_hard_update)
