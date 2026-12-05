@@ -163,7 +163,7 @@ public class RolexVoiceService extends Service implements RecognitionListener {
                 speechService.shutdown();
                 speechService = null;
             }
-            String grammar = "[\"rolex\", \"hey rolex\", \"hi rolex\", \"o rolex\", \"ae rolex\", \"a rolex\", \"oye rolex\", \"sun rolex\", \"relax\", \"roll ex\", \"[unk]\"]";
+            String grammar = new org.json.JSONArray(java.util.Arrays.asList("rolex", "hey rolex", "hi rolex", "o rolex", "ae rolex", "a rolex", "oye rolex", "sun rolex", "relax", "roll ex", "[unk]")).toString();
             Recognizer rec = new Recognizer(model, 16000.0f, grammar);
             speechService = new SpeechService(rec, 16000.0f);
             speechService.startListening(this);
