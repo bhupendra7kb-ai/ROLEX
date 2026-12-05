@@ -226,6 +226,49 @@
     }
   </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<style id="rolex-rc-bubble-style">
+  @keyframes rcReactorSpin {
+    0% { transform: rotate(0deg); }
+    100% { transform: rotate(360deg); }
+  }
+  @keyframes rcReactorPulse {
+    0%, 100% { box-shadow: 0 0 12px rgba(56, 189, 248, 0.75), 0 0 26px rgba(14, 165, 233, 0.45); }
+    50% { box-shadow: 0 0 20px rgba(56, 189, 248, 1), 0 0 38px rgba(14, 165, 233, 0.75); }
+  }
+  #rolexRcBubble {
+    position: fixed;
+    right: 18px;
+    bottom: 22px;
+    width: 62px;
+    height: 62px;
+    border-radius: 50%;
+    z-index: 99999;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    background: radial-gradient(circle, #0ea5e9 0%, #0f172a 70%);
+    border: 2px solid #38bdf8;
+    cursor: pointer;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+    animation: rcReactorPulse 2.2s infinite ease-in-out;
+  }
+  #rolexRcBubble.rc-visible {
+    display: flex !important;
+  }
+  #rolexRcBubble img {
+    width: 54px;
+    height: 54px;
+    border-radius: 50%;
+    object-fit: cover;
+    pointer-events: none;
+    animation: rcReactorSpin 6s linear infinite;
+  }
+  .rc-cmd-hidden {
+    display: none !important;
+  }
+</style>
+
 </head>
 <body>
   <header>
@@ -2137,5 +2180,143 @@ if (obj && obj.type === 'open_url' && obj.url) { const _a = document.createEleme
       }
     })();
   </script>
+<script id="rolex-rc-bubble-script">
+(function() {
+  let collapseTimer = null;
+  let isKeyboardOpen = false;
+  let isInputFocused = false;
+  let baseViewportH = window.visualViewport ? window.visualViewport.height : window.innerHeight;
+  let cmdContainer = null;
+  let inputEl = null;
+  let sendBtn = null;
+  let micBtn = null;
+  let bubble = null;
+
+  function findElements() {
+    inputEl = document.querySelector("textarea, input[type='text']");
+    sendBtn = Array.from(document.querySelectorAll("button")).find(b => /send/i.test((b.textContent || "").trim()));
+    micBtn = document.getElementById("micBtn") || document.querySelector("button[title*='Voice'], button[aria-label*='mic']");
+    if (inputEl) {
+      cmdContainer = inputEl.closest("form, .input-bar, .chat-input, .command-bar, footer") || inputEl.parentElement;
+    }
+    return !!(cmdContainer && inputEl);
+  }
+
+  function clearCollapseTimer() {
+    if (collapseTimer) {
+      clearTimeout(collapseTimer);
+      collapseTimer = null;
+    }
+  }
+
+  function showBubble() {
+    if (!cmdContainer || !bubble) return;
+    if (isInputFocused || isKeyboardOpen) return;
+    cmdContainer.classList.add("rc-cmd-hidden");
+    bubble.classList.add("rc-visible");
+  }
+
+  function showCommandBar() {
+    if (!cmdContainer || !bubble) return;
+    clearCollapseTimer();
+    bubble.classList.remove("rc-visible");
+    cmdContainer.classList.remove("rc-cmd-hidden");
+  }
+
+  function scheduleCollapse(delayMs) {
+    clearCollapseTimer();
+    collapseTimer = setTimeout(() => {
+      if (isInputFocused || isKeyboardOpen) return;
+      showBubble();
+    }, delayMs);
+  }
+
+  function initRcBubble() {
+    if (document.getElementById("rolexRcBubble")) return;
+    if (!findElements()) return;
+
+    bubble = document.createElement("div");
+    bubble.id = "rolexRcBubble";
+    bubble.title = "ROLEX Command Bubble";
+
+    const img = document.createElement("img");
+    img.src = "/static/arc_reactor.png";
+    img.alt = "RC";
+    img.onerror = function() { this.style.display = "none"; bubble.textContent = "RC"; bubble.style.color = "#38bdf8"; bubble.style.fontWeight = "800"; };
+    bubble.appendChild(img);
+    document.body.appendChild(bubble);
+
+    bubble.addEventListener("click", () => {
+      showCommandBar();
+      scheduleCollapse(4000);
+    });
+
+    inputEl.addEventListener("focus", () => {
+      isInputFocused = true;
+      clearCollapseTimer();
+    });
+    inputEl.addEventListener("input", () => {
+      clearCollapseTimer();
+    });
+    inputEl.addEventListener("blur", () => {
+      isInputFocused = false;
+      if (!isKeyboardOpen) {
+        scheduleCollapse(5000);
+      }
+    });
+
+    if (sendBtn) {
+      sendBtn.addEventListener("click", () => {
+        setTimeout(() => {
+          if (!isInputFocused && !isKeyboardOpen) {
+            scheduleCollapse(5000);
+          }
+        }, 150);
+      });
+    }
+
+    if (micBtn) {
+      micBtn.addEventListener("click", () => {
+        showCommandBar();
+        scheduleCollapse(4000);
+      });
+    }
+
+    if (window.visualViewport) {
+      window.visualViewport.addEventListener("resize", () => {
+        const curH = window.visualViewport.height;
+        if (curH > baseViewportH) baseViewportH = curH;
+        const wasOpen = isKeyboardOpen;
+        isKeyboardOpen = (baseViewportH - curH) > 120;
+        if (isKeyboardOpen) {
+          clearCollapseTimer();
+        } else if (wasOpen && !isInputFocused) {
+          scheduleCollapse(5000);
+        }
+      });
+    }
+
+    const origWake = window.__rolexNativeWake;
+    window.__rolexNativeWake = function(cmd) {
+      showCommandBar();
+      if (typeof origWake === "function") origWake(cmd);
+      scheduleCollapse(4000);
+    };
+
+    window.__rolexRcExpand = showCommandBar;
+    window.__rolexRcCollapseAfter = scheduleCollapse;
+
+    scheduleCollapse(4000);
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", () => setTimeout(initRcBubble, 400));
+  } else {
+    setTimeout(initRcBubble, 400);
+  }
+  setTimeout(initRcBubble, 1500);
+})();
+</script>
+
 </body>
 </html>
