@@ -329,7 +329,7 @@
     bottom: 24px !important;
     top: auto !important;
     margin: 0 !important;
-    z-index: 35 !important;
+    z-index: 40 !important;
     will-change: transform;
     animation: rolexBubbleMidFloat 2.8s ease-in-out infinite !important;
   }
@@ -2711,55 +2711,77 @@ if (obj && obj.type === 'open_url' && obj.url) { const _a = document.createEleme
 
 <script id="rolex-center-cmd-bubble-script">
 (function() {
-  function isTopArea(el) {
+  function isTopOrHistory(el) {
     if (!el) return true;
-    if (el.closest("header, nav, .top-bar, .app-header, .header")) return true;
+    if (el.closest("header, nav, .top-bar, .app-header, .header, #historyPanel, .history-panel, .history-drawer, [class*='history']")) return true;
     const r = el.getBoundingClientRect();
-    return r.top < 110;
+    if (r.top < 115) return true;
+    return false;
   }
 
-  function findBubble() {
+  function findCmdBubble() {
     const known = document.querySelector(
       "#rolexCmdBubble, #commandBubble, .rolex-cmd-bubble, .command-bubble, .rc-floating-bubble, .floating-bubble"
     );
-    if (known && !isTopArea(known)) return known;
+    if (known && !isTopOrHistory(known)) return known;
 
-    const nodes = document.querySelectorAll("button, div, [role='button']");
+    const nodes = document.querySelectorAll("button, div, img, [role='button']");
     for (let i = 0; i < nodes.length; i++) {
       const el = nodes[i];
-      if (!el || el.id === "rolexMiniModeBtn" || isTopArea(el)) continue;
-      const info = ((el.id || "") + " " + (el.className || "") + " " + (el.getAttribute("title") || "") + " " + (el.getAttribute("aria-label") || "")).toLowerCase();
-      if (/bubble|floating|rc-?btn|cmd-?icon/i.test(info)) {
-        return el;
+      if (!el || el.id === "rolexMiniModeBtn" || isTopOrHistory(el)) continue;
+      const src = (el.getAttribute && (el.getAttribute("src") || "")) || "";
+      const info = ((el.id || "") + " " + (el.className || "") + " " + (el.getAttribute("title") || "") + " " + (el.getAttribute("aria-label") || "") + " " + src).toLowerCase();
+      if (/bubble|floating|rc-?btn|cmd-?icon|arc_reactor|reactor/i.test(info)) {
+        const target = el.closest("button, [role='button']") || el;
+        if (!isTopOrHistory(target)) return target;
       }
     }
     return null;
   }
 
-  function placeNow() {
-    const b = findBubble();
+  function snapBubbleNow() {
+    const b = findCmdBubble();
     document.querySelectorAll(".rolex-bubble-bottom-mid").forEach(el => {
       if (el !== b) el.classList.remove("rolex-bubble-bottom-mid");
     });
     if (b) {
+      b.style.setProperty("left", "50%", "important");
+      b.style.setProperty("right", "auto", "important");
+      b.style.setProperty("bottom", "24px", "important");
+      b.style.setProperty("top", "auto", "important");
+      b.style.setProperty("position", "fixed", "important");
       b.classList.add("rolex-bubble-bottom-mid");
     }
   }
 
-  function burstPlace() {
-    placeNow();
-    requestAnimationFrame(placeNow);
-    setTimeout(placeNow, 40);
-    setTimeout(placeNow, 150);
-    setTimeout(placeNow, 350);
+  function snapBurst() {
+    snapBubbleNow();
+    requestAnimationFrame(snapBubbleNow);
+    setTimeout(snapBubbleNow, 50);
+    setTimeout(snapBubbleNow, 200);
   }
 
-  document.addEventListener("pointerup", burstPlace, true);
-  document.addEventListener("click", burstPlace, true);
-  window.addEventListener("resize", burstPlace);
-  window.addEventListener("load", burstPlace);
-  if (document.readyState !== "loading") burstPlace();
-  else document.addEventListener("DOMContentLoaded", burstPlace);
+  const domObs = new MutationObserver((mutations) => {
+    for (let i = 0; i < mutations.length; i++) {
+      if (mutations[i].addedNodes && mutations[i].addedNodes.length > 0) {
+        snapBurst();
+        break;
+      }
+    }
+  });
+
+  function startWatching() {
+    snapBurst();
+    if (document.body) {
+      domObs.observe(document.body, { childList: true, subtree: true });
+    }
+  }
+
+  document.addEventListener("pointerup", snapBurst, true);
+  document.addEventListener("click", snapBurst, true);
+  window.addEventListener("resize", snapBurst);
+  if (document.readyState !== "loading") startWatching();
+  else document.addEventListener("DOMContentLoaded", startWatching);
 })();
 </script>
 
