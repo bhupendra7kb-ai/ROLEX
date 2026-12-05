@@ -57,6 +57,7 @@ import android.app.PendingIntent;
 import android.app.Service;
 import android.content.Intent;
 import android.content.pm.ServiceInfo;
+import android.media.AudioManager;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -138,9 +139,26 @@ public class RolexVoiceService extends Service {
             .build();
     }
 
+    private void muteBeep(boolean mute) {
+        try {
+            AudioManager am = (AudioManager) getSystemService(AUDIO_SERVICE);
+            if (am != null) {
+                int dir = mute ? AudioManager.ADJUST_MUTE : AudioManager.ADJUST_UNMUTE;
+                am.adjustStreamVolume(AudioManager.STREAM_NOTIFICATION, dir, 0);
+                am.adjustStreamVolume(AudioManager.STREAM_SYSTEM, dir, 0);
+            }
+        } catch (Exception ignored) {}
+    }
+
     private void startListening() {
+        if (MainActivity.isAppInForeground) {
+            isListening = false;
+            mainHandler.postDelayed(this::startListening, 1500);
+            return;
+        }
         if (isListening) return;
         try {
+            muteBeep(true);
             if (recognizer != null) {
                 recognizer.destroy();
                 recognizer = null;
@@ -178,6 +196,9 @@ public class RolexVoiceService extends Service {
             intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
             intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE, "en-IN");
             intent.putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1);
+            intent.putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 8000L);
+            intent.putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, 8000L);
+            mainHandler.postDelayed(() -> muteBeep(false), 450);
             recognizer.startListening(intent);
         } catch (Exception e) {
             isListening = false;
@@ -296,6 +317,19 @@ import android.webkit.WebSettings;
 import com.getcapacitor.BridgeActivity;
 
 public class MainActivity extends BridgeActivity {
+    public static volatile boolean isAppInForeground = false;
+
+    @Override
+    public void onResume() {
+        super.onResume();
+        isAppInForeground = true;
+    }
+
+    @Override
+    public void onPause() {
+        super.onPause();
+        isAppInForeground = false;
+    }
     private void startRolexVoiceService() {
         if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
             Intent svc = new Intent(this, RolexVoiceService.class);
