@@ -144,18 +144,41 @@ def _find_installed_package(app_name: str) -> str | None:
 def _launch_package(pkg: str) -> bool:
     if not pkg:
         return False
-    # Try direct LAUNCHER intent with package name (works even when pm/monkey is blocked)
-    rc, out = _run([
-        "am", "start", "--user", "0",
-        "-a", "android.intent.action.MAIN",
-        "-c", "android.intent.category.LAUNCHER",
-        "-p", pkg
-    ])
-    if rc == 0 and "Error:" not in (out or ""):
+
+    # 1. Resolve exact launcher activity & launch via am start -n
+    rc_res, out_res = _run(["cmd", "package", "resolve-activity", "--brief", pkg])
+    if rc_res == 0 and out_res:
+        lines = [ln.strip() for ln in out_res.splitlines() if "/" in ln and not ln.strip().startswith("priority")]
+        if lines:
+            comp = lines[-1]
+            rc_n, out_n = _run(["am", "start", "-n", comp])
+            if rc_n == 0 and "Error" not in (out_n or "") and "Exception" not in (out_n or ""):
+                return True
+
+    # 2. Reliable monkey launcher
+    rc_m, out_m = _run(["monkey", "-p", pkg, "-c", "android.intent.category.LAUNCHER", "1"])
+    if rc_m == 0 and "No activities found" not in (out_m or "") and "Error" not in (out_m or ""):
         return True
-    # Fallback: monkey
-    rc2, out2 = _run(["monkey", "-p", pkg, "-c", "android.intent.category.LAUNCHER", "1"])
-    return rc2 == 0 and "No activities found" not in (out2 or "")
+
+    # 3. Verified VIEW deep-link fallback for popular apps
+    direct_urls = {
+        "com.google.android.youtube": "https://www.youtube.com",
+        "com.google.android.apps.youtube.music": "https://music.youtube.com",
+        "com.whatsapp": "https://wa.me/",
+        "com.instagram.android": "https://www.instagram.com/",
+        "com.facebook.katana": "https://www.facebook.com/",
+        "com.google.android.apps.maps": "https://maps.google.com/",
+        "com.spotify.music": "https://open.spotify.com/",
+        "org.telegram.messenger": "https://t.me/",
+    }
+    if pkg in direct_urls:
+        rc_u, out_u = _run(["am", "start", "-a", "android.intent.action.VIEW", "-d", direct_urls[pkg]])
+        if rc_u == 0 and "Error" not in (out_u or ""):
+            return True
+
+    # 4. Final fallback: MAIN/LAUNCHER without --user 0
+    rc_f, out_f = _run(["am", "start", "-a", "android.intent.action.MAIN", "-c", "android.intent.category.LAUNCHER", "-p", pkg])
+    return rc_f == 0 and "Error" not in (out_f or "") and "Exception" not in (out_f or "")
 
 
 def execute_phone_action(user_text: str) -> str | None:
@@ -182,7 +205,7 @@ def execute_phone_action(user_text: str) -> str | None:
         if q_clean:
             enc = urllib.parse.quote(q_clean)
             if is_spotify:
-                _run(["am", "start", "--user", "0", "-a", "android.media.action.MEDIA_PLAY_FROM_SEARCH", "-p", "com.spotify.music", "--es", "query", q_clean])
+                _run(["am", "start", "-a", "android.media.action.MEDIA_PLAY_FROM_SEARCH", "-p", "com.spotify.music", "--es", "query", q_clean])
                 return f"Ji Big Boss, Spotify par '{q_clean}' play kar diya hai."
             ytm_pkg = "com.google.android.apps.youtube.music"
             if wants_play:
@@ -199,9 +222,9 @@ def execute_phone_action(user_text: str) -> str | None:
                 except Exception:
                     vid_id = ""
                 if vid_id:
-                    _run(["am", "start", "--user", "0", "-a", "android.intent.action.VIEW", "-p", ytm_pkg, "-d", f"https://music.youtube.com/watch?v={vid_id}"])
+                    _run(["am", "start", "-a", "android.intent.action.VIEW", "-p", ytm_pkg, "-d", f"https://music.youtube.com/watch?v={vid_id}"])
                     return f"Ji Big Boss, YT Music par '{q_clean}' play kar diya hai."
-            _run(["am", "start", "--user", "0", "-a", "android.intent.action.VIEW", "-d", f"https://music.youtube.com/search?q={enc}"])
+            _run(["am", "start", "-a", "android.intent.action.VIEW", "-d", f"https://music.youtube.com/search?q={enc}"])
             return f"Ji Big Boss, YT Music par '{q_clean}' search kar diya hai."
 
     # 12C. Normal YouTube Play/Search (bina music ke)
@@ -233,9 +256,9 @@ def execute_phone_action(user_text: str) -> str | None:
                 except Exception:
                     vid_id = ""
                 if vid_id:
-                    _run(["am", "start", "--user", "0", "-a", "android.intent.action.VIEW", "-d", f"https://www.youtube.com/watch?v={vid_id}"])
+                    _run(["am", "start", "-a", "android.intent.action.VIEW", "-d", f"https://www.youtube.com/watch?v={vid_id}"])
                     return f"Ji Big Boss, YouTube par '{q_yt}' play kar diya hai."
-            _run(["am", "start", "--user", "0", "-a", "android.intent.action.VIEW", "-d", f"https://www.youtube.com/results?search_query={enc_yt}"])
+            _run(["am", "start", "-a", "android.intent.action.VIEW", "-d", f"https://www.youtube.com/results?search_query={enc_yt}"])
             return f"Ji Big Boss, YouTube par '{q_yt}' search kar diya hai."
 
     # 1. Flashlight / Torch
@@ -302,7 +325,7 @@ def execute_phone_action(user_text: str) -> str | None:
         _run(["termux-volume", "notification", str(r_lvl)])
         if rc == 0:
             return f"Ji Big Boss, phone ka volume {lvl}/15 par set kar diya hai."
-        _run(["am", "start", "--user", "0", "-a", "android.settings.SOUND_SETTINGS"])
+        _run(["am", "start", "-a", "android.settings.SOUND_SETTINGS"])
         return "Big Boss, volume badalne ke liye Termux:API ko Do Not Disturb / Audio permission dein (Sound settings khol di hain)."
 
     # 5. Brightness Control
@@ -320,7 +343,7 @@ def execute_phone_action(user_text: str) -> str | None:
         rc, err = _run(["termux-brightness", str(bval)])
         if rc == 0 and "error" not in err.lower():
             return "Ji Big Boss, screen brightness adjust kar di hai."
-        _run(["am", "start", "--user", "0", "-a", "android.settings.DISPLAY_SETTINGS"])
+        _run(["am", "start", "-a", "android.settings.DISPLAY_SETTINGS"])
         return "Big Boss, brightness badalne ke liye Android Settings > Apps > Termux:API mein Modify System Settings ON karein."
 
     # 6. Media Playback Controls (Play / Pause / Next / Previous)
@@ -345,7 +368,7 @@ def execute_phone_action(user_text: str) -> str | None:
         elif ampm == "am" and hr == 12:
             hr = 0
         _run([
-            "am", "start", "--user", "0",
+            "am", "start", 
             "-a", "android.intent.action.SET_ALARM",
             "--ei", "android.intent.extra.alarm.HOUR", str(hr),
             "--ei", "android.intent.extra.alarm.MINUTES", str(mn),
@@ -359,7 +382,7 @@ def execute_phone_action(user_text: str) -> str | None:
         unit = m_timer.group(2)
         secs = val * 60 if unit.startswith(("min", "मिन")) else val
         _run([
-            "am", "start", "--user", "0",
+            "am", "start", 
             "-a", "android.intent.action.SET_TIMER",
             "--ei", "android.intent.extra.alarm.LENGTH", str(secs),
             "--ez", "android.intent.extra.alarm.SKIP_UI", "true",
@@ -373,7 +396,7 @@ def execute_phone_action(user_text: str) -> str | None:
     )
     if m_call_num:
         num = re.sub(r"[\s-]+", "", m_call_num.group(1))
-        _run(["am", "start", "--user", "0", "-a", "android.intent.action.CALL", "-d", f"tel:{num}"])
+        _run(["am", "start", "-a", "android.intent.action.CALL", "-d", f"tel:{num}"])
         return f"Ji Big Boss, {num} par direct call laga di hai."
 
     m_call_name = (
@@ -386,7 +409,7 @@ def execute_phone_action(user_text: str) -> str | None:
             cname, cnum = _lookup_contact(target_name)
             if cnum:
                 clean_num = re.sub(r"[\s-]+", "", cnum)
-                _run(["am", "start", "--user", "0", "-a", "android.intent.action.CALL", "-d", f"tel:{clean_num}"])
+                _run(["am", "start", "-a", "android.intent.action.CALL", "-d", f"tel:{clean_num}"])
                 return f"Ji Big Boss, {cname} ({clean_num}) ko direct call laga di hai."
             return f"Big Boss, contacts mein '{target_name}' naam nahi mila (ya Termux:API ko Contacts permission dein)."
 
@@ -421,7 +444,7 @@ def execute_phone_action(user_text: str) -> str | None:
                 c_dig = re.sub(r"[^\d]", "", cnum)
                 num = ("+91" + c_dig) if len(c_dig) == 10 else cnum.strip()
                 label = cname
-            _run(["am", "start", "--user", "0", "-a", "android.intent.action.SENDTO", "-d", f"smsto:{num}", "--es", "sms_body", raw_msg])
+            _run(["am", "start", "-a", "android.intent.action.SENDTO", "-d", f"smsto:{num}", "--es", "sms_body", raw_msg])
             return f"Ji Big Boss, {label} ko SMS bhejne ke liye Messages khol diya hai."
 
     # 9B. WhatsApp Voice / Video Call (Number OR Contact Name)
@@ -444,7 +467,7 @@ def execute_phone_action(user_text: str) -> str | None:
                 c_digits = re.sub(r"[^\d]", "", cnum)
                 num = ("91" + c_digits) if len(c_digits) == 10 else c_digits
                 label = cname
-            _run(["am", "start", "--user", "0", "-a", "android.intent.action.VIEW", "-d", f"https://wa.me/{num}"])
+            _run(["am", "start", "-a", "android.intent.action.VIEW", "-d", f"https://wa.me/{num}"])
             kind = "video call" if is_video else "call"
             return f"Ji Big Boss, {label} ko WhatsApp {kind} ke liye chat khol di hai (upar {kind} icon par tap karein)."
 
@@ -470,7 +493,7 @@ def execute_phone_action(user_text: str) -> str | None:
                 num = ("91" + c_digits) if len(c_digits) == 10 else c_digits
                 label = cname
             msg = urllib.parse.quote(raw_msg)
-            _run(["am", "start", "--user", "0", "-a", "android.intent.action.VIEW", "-d", f"https://wa.me/{num}?text={msg}"])
+            _run(["am", "start", "-a", "android.intent.action.VIEW", "-d", f"https://wa.me/{num}?text={msg}"])
             return f"Ji Big Boss, WhatsApp par {label} ke liye message taiyar kar ke khol diya hai."
 
     # 11. Google Maps Navigation
@@ -478,7 +501,7 @@ def execute_phone_action(user_text: str) -> str | None:
     if m_nav:
         dest = (m_nav.group(1) or m_nav.group(2) or "").strip()
         enc = urllib.parse.quote(dest)
-        _run(["am", "start", "--user", "0", "-a", "android.intent.action.VIEW", "-d", f"google.navigation:q={enc}"])
+        _run(["am", "start", "-a", "android.intent.action.VIEW", "-d", f"google.navigation:q={enc}"])
         return f"Ji Big Boss, Google Maps par {dest} ka navigation start kar diya hai."
 
     # 12. YouTube Play / Search
@@ -486,7 +509,7 @@ def execute_phone_action(user_text: str) -> str | None:
     if m_yt:
         q = (m_yt.group(1) or m_yt.group(2) or "").strip()
         enc = urllib.parse.quote(q)
-        _run(["am", "start", "--user", "0", "-a", "android.intent.action.VIEW", "-d", f"https://www.youtube.com/results?search_query={enc}"])
+        _run(["am", "start", "-a", "android.intent.action.VIEW", "-d", f"https://www.youtube.com/results?search_query={enc}"])
         return f"Ji Big Boss, YouTube par {q} search kar diya hai."
 
     # 13. Google Search
@@ -494,19 +517,19 @@ def execute_phone_action(user_text: str) -> str | None:
     if m_gg:
         q = (m_gg.group(1) or m_gg.group(2) or "").strip()
         enc = urllib.parse.quote(q)
-        _run(["am", "start", "--user", "0", "-a", "android.intent.action.VIEW", "-d", f"https://www.google.com/search?q={enc}"])
+        _run(["am", "start", "-a", "android.intent.action.VIEW", "-d", f"https://www.google.com/search?q={enc}"])
         return f"Ji Big Boss, Google par {q} khol diya hai."
 
     # 14. Quick Settings Panels
     if any(w in low for w in ("setting", "settings", "सेटिंग", "सेटिंग्स")):
         for k, action in SETTINGS_INTENTS.items():
             if k in low:
-                _run(["am", "start", "--user", "0", "-a", action])
+                _run(["am", "start", "-a", action])
                 return f"Ji Big Boss, {k.upper()} settings khol di hain."
 
     # 15. Camera
     if re.search(r"(camera|selfie|photo khicho|कैमरा|सेल्फी|फोटो)", low) and re.search(r"(open|kholo|chalu|start|khicho|ओपन|खोलो|चालू|खींचो)", low):
-        _run(["am", "start", "--user", "0", "-a", "android.media.action.IMAGE_CAPTURE"])
+        _run(["am", "start", "-a", "android.media.action.IMAGE_CAPTURE"])
         return "Ji Big Boss, Camera open kar diya hai."
 
     # 16. Open Any App (Fuzzy Spelling + Short/Long Forms + All Languages)
@@ -605,7 +628,7 @@ def execute_phone_action(user_text: str) -> str | None:
             "com.instagram.android": "https://www.instagram.com",
         }
         if raw_app in SETTINGS_INTENTS:
-            _run(["am", "start", "--user", "0", "-a", SETTINGS_INTENTS[raw_app]])
+            _run(["am", "start", "-a", SETTINGS_INTENTS[raw_app]])
             return f"Ji Big Boss, {raw_app.upper()} settings khol di hain."
         matched_key = raw_app if raw_app in app_aliases else None
         if not matched_key:
@@ -616,12 +639,12 @@ def execute_phone_action(user_text: str) -> str | None:
         display_name = matched_key or raw_app
         if pkg:
             if pkg in uri_fallbacks:
-                _run(["am", "start", "--user", "0", "-a", "android.intent.action.VIEW", "-d", uri_fallbacks[pkg]])
+                _run(["am", "start", "-a", "android.intent.action.VIEW", "-d", uri_fallbacks[pkg]])
                 return f"Ji Big Boss, {display_name} open kar diya hai."
             if _launch_package(pkg):
                 return f"Ji Big Boss, {display_name} open kar diya hai."
             if pkg in uri_fallbacks:
-                _run(["am", "start", "--user", "0", "-a", "android.intent.action.VIEW", "-d", uri_fallbacks[pkg]])
+                _run(["am", "start", "-a", "android.intent.action.VIEW", "-d", uri_fallbacks[pkg]])
                 return f"Ji Big Boss, {display_name} open kar diya hai."
             return f"Big Boss, {display_name} phone mein install nahi hai ya disable hai."
         return f"Big Boss, {raw_app} app phone mein nahi mila."
