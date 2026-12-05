@@ -450,15 +450,13 @@ def execute_phone_action(user_text: str) -> str | None:
                 except Exception:
                     vid_id = ""
                 if vid_id:
-                    _run(["am", "start", "--user", "0", "-a", "android.intent.action.VIEW", "-p", ytm_pkg, "-d", f"https://music.youtube.com/watch?v={vid_id}"])
+                    _run(["am", "start", "--user", "0", "--activity-clear-top", "-a", "android.intent.action.VIEW", "-p", ytm_pkg, "-d", f"https://music.youtube.com/watch?v={vid_id}"])
                 else:
                     _run(["am", "start", "--user", "0", "-a", "android.media.action.MEDIA_PLAY_FROM_SEARCH", "-p", ytm_pkg, "--es", "query", q_clean])
-                time.sleep(2.5)
+                time.sleep(2.2)
                 _run(["input", "keyevent", "126"])
                 return f"Ji Big Boss, YT Music par '{q_clean}' play kar diya hai."
-            # Always force fresh search even if YT Music is in background
-            _run(["am", "start", "--user", "0", "-a", "android.intent.action.SEARCH", "-p", ytm_pkg, "--es", "query", q_clean])
-            _run(["am", "start", "--user", "0", "-a", "android.intent.action.VIEW", "-p", ytm_pkg, "-d", f"https://music.youtube.com/search?q={enc}"])
+            _run(["am", "start", "--user", "0", "--activity-clear-top", "-a", "android.intent.action.VIEW", "-p", ytm_pkg, "-d", f"https://music.youtube.com/search?q={enc}"])
             return f"Ji Big Boss, YT Music par '{q_clean}' search kar diya hai."
 
     # 13. Google Search
