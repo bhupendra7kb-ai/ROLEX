@@ -268,18 +268,35 @@
 
 <style id="rolex-live-in-history-style">
   #rolexHistoryLiveWrap {
-    padding: 10px 12px 6px 12px;
-    border-bottom: 1px solid rgba(148, 165, 184, 0.2);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-  }
-  #rolexHistoryLiveWrap > button {
+    position: relative !important;
     width: 100% !important;
+    padding: 10px 14px 8px 14px !important;
+    margin: 0 !important;
+    border-bottom: 1px solid rgba(148, 165, 184, 0.22) !important;
+    display: flex !important;
+    align-items: center !important;
     justify-content: center !important;
-    border-radius: 12px !important;
-    padding: 10px 14px !important;
-    font-weight: 600 !important;
+    box-sizing: border-box !important;
+    z-index: 5 !important;
+  }
+  #rolexHistoryLiveWrap button,
+  #rolexHistoryLiveWrap > * {
+    position: static !important;
+    top: auto !important;
+    bottom: auto !important;
+    left: auto !important;
+    right: auto !important;
+    transform: none !important;
+    margin: 0 !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    height: auto !important;
+    min-height: 40px !important;
+    border-radius: 10px !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 6px !important;
   }
 </style>
 
@@ -2409,51 +2426,59 @@ if (obj && obj.type === 'open_url' && obj.url) { const _a = document.createEleme
 
 <script id="rolex-live-in-history-script">
 (function() {
-  function moveLiveButton() {
-    if (document.getElementById("rolexHistoryLiveWrap")) return;
-
+  function placeLiveInMenu() {
     const liveBtn =
       document.getElementById("liveBtn") ||
       document.getElementById("liveModeBtn") ||
-      Array.from(document.querySelectorAll("button")).find(b =>
-        /live/i.test((b.id || "") + " " + (b.title || "") + " " + (b.getAttribute("aria-label") || "") + " " + (b.textContent || ""))
-        && !b.closest("#liveOverlay")
-      );
+      Array.from(document.querySelectorAll("button, a, div")).find(el => {
+        if (el.closest("#liveOverlay") || el.id === "rolexRcBubble") return false;
+        const txt = (el.textContent || "").trim();
+        const meta = ((el.id || "") + " " + (el.className || "") + " " + (el.title || "")).toLowerCase();
+        return (/^live$/i.test(txt) || /⚡\s*live/i.test(txt) || /livebtn|livemode/i.test(meta)) && el.children.length <= 3;
+      });
 
-    const historyPanel =
-      document.getElementById("historyDrawer") ||
-      document.getElementById("historyPanel") ||
-      document.getElementById("sidebar") ||
-      document.getElementById("drawer") ||
-      document.querySelector(".drawer, .sidebar, .history-panel, aside");
+    const panel =
+      document.querySelector(".drawer, .sidebar, .menu-drawer, .history-drawer, #drawer, #menuDrawer, #historyDrawer, aside") ||
+      Array.from(document.querySelectorAll("div, aside, nav")).find(el => /ROLEX Menu/i.test(el.textContent || "") && el.offsetWidth > 150 && el.offsetWidth < window.innerWidth);
 
-    if (!liveBtn || !historyPanel) return;
+    if (!liveBtn || !panel) return;
 
-    const wrap = document.createElement("div");
-    wrap.id = "rolexHistoryLiveWrap";
-    wrap.appendChild(liveBtn);
-
-    const header = historyPanel.querySelector(".drawer-header, .sidebar-header, .history-header, header");
-    if (header && header.parentNode === historyPanel) {
-      header.insertAdjacentElement("afterend", wrap);
-    } else {
-      historyPanel.insertBefore(wrap, historyPanel.firstChild);
+    let wrap = document.getElementById("rolexHistoryLiveWrap");
+    if (!wrap) {
+      wrap = document.createElement("div");
+      wrap.id = "rolexHistoryLiveWrap";
     }
 
-    // Live Mode tap karne par history panel band ho jaye
-    liveBtn.addEventListener("click", () => {
-      historyPanel.classList.remove("open", "active", "show");
-      const backdrop = document.getElementById("drawerBackdrop") || document.querySelector(".drawer-backdrop, .backdrop");
-      if (backdrop) backdrop.classList.remove("open", "active", "show");
-    });
+    if (liveBtn.parentElement !== wrap) {
+      wrap.appendChild(liveBtn);
+    }
+
+    if (wrap.parentElement !== panel) {
+      const header = panel.querySelector(".drawer-header, .menu-header, .sidebar-header, header");
+      if (header && header.parentElement === panel) {
+        header.insertAdjacentElement("afterend", wrap);
+      } else {
+        panel.insertBefore(wrap, panel.firstChild);
+      }
+    }
+
+    if (!liveBtn.dataset.rolexMenuBound) {
+      liveBtn.dataset.rolexMenuBound = "1";
+      liveBtn.addEventListener("click", () => {
+        panel.classList.remove("open", "active", "show", "visible");
+        const backdrop = document.querySelector(".drawer-backdrop, .backdrop, .overlay-backdrop, #backdrop, #drawerBackdrop");
+        if (backdrop) backdrop.classList.remove("open", "active", "show", "visible");
+      });
+    }
   }
 
   if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", () => setTimeout(moveLiveButton, 250));
+    document.addEventListener("DOMContentLoaded", () => setTimeout(placeLiveInMenu, 250));
   } else {
-    setTimeout(moveLiveButton, 250);
+    setTimeout(placeLiveInMenu, 250);
   }
-  setTimeout(moveLiveButton, 1000);
+  setTimeout(placeLiveInMenu, 1000);
+  setInterval(placeLiveInMenu, 2000);
 })();
 </script>
 
