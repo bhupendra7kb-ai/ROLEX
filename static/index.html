@@ -312,6 +312,68 @@
   }
 </style>
 
+<style id="rolex-mini-glassy-hud-style">
+  #rolexMiniGlassyHud {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 5;
+    pointer-events: none;
+    background:
+      radial-gradient(circle at 50% 35%, rgba(56, 189, 248, 0.16) 0%, rgba(14, 165, 233, 0.06) 42%, rgba(2, 6, 23, 0.72) 100%),
+      repeating-linear-gradient(
+        0deg,
+        rgba(125, 211, 252, 0.04) 0px,
+        rgba(125, 211, 252, 0.04) 1px,
+        transparent 1px,
+        transparent 28px
+      ),
+      repeating-linear-gradient(
+        90deg,
+        rgba(125, 211, 252, 0.04) 0px,
+        rgba(125, 211, 252, 0.04) 1px,
+        transparent 1px,
+        transparent 28px
+      );
+    backdrop-filter: blur(16px) saturate(150%);
+    -webkit-backdrop-filter: blur(16px) saturate(150%);
+  }
+
+  body.rolex-mini-hud-active #rolexMiniGlassyHud {
+    display: block;
+  }
+
+  body.rolex-mini-hud-active .rolex-reply-minimized {
+    display: none !important;
+  }
+
+  #rolexMiniGlassyBadge {
+    position: absolute;
+    top: 36%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    padding: 14px 22px;
+    border-radius: 18px;
+    border: 1px solid rgba(125, 211, 252, 0.45);
+    background: linear-gradient(145deg, rgba(15, 23, 42, 0.65), rgba(2, 6, 23, 0.85));
+    box-shadow:
+      0 0 24px rgba(56, 189, 248, 0.25),
+      inset 0 1px 1px rgba(224, 242, 254, 0.45);
+    color: #e0f2fe;
+    text-align: center;
+    letter-spacing: 0.8px;
+    font-size: 12px;
+    font-weight: 600;
+  }
+
+  #rolexMiniGlassyBadge .hud-sub {
+    margin-top: 4px;
+    font-size: 11px;
+    font-weight: 400;
+    color: rgba(186, 230, 253, 0.82);
+  }
+</style>
+
 </head>
 <body>
   <header>
@@ -2683,6 +2745,46 @@ if (obj && obj.type === 'open_url' && obj.url) { const _a = document.createEleme
   unwrapAndClean();
   setTimeout(unwrapAndClean, 300);
   setTimeout(unwrapAndClean, 1200);
+})();
+</script>
+
+<script id="rolex-mini-glassy-hud-script">
+(function() {
+  function ensureHud() {
+    let hud = document.getElementById("rolexMiniGlassyHud");
+    if (!hud) {
+      hud = document.createElement("div");
+      hud.id = "rolexMiniGlassyHud";
+      hud.innerHTML = `
+        <div id="rolexMiniGlassyBadge">
+          <div>ROLEX // GLASS MINI MODE</div>
+          <div class="hud-sub">Voice Wake-Word Active • Tap Mini/Show to Restore</div>
+        </div>
+      `;
+      document.body.appendChild(hud);
+    }
+    return hud;
+  }
+
+  function syncHudState() {
+    ensureHud();
+    const btn = document.getElementById("rolexMiniModeBtn");
+    const isMini = !!(btn && btn.classList.contains("mini-active"));
+    document.body.classList.toggle("rolex-mini-hud-active", isMini);
+  }
+
+  document.addEventListener("click", (e) => {
+    if (e.target && e.target.closest("#rolexMiniModeBtn")) {
+      setTimeout(syncHudState, 20);
+    }
+  }, true);
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", () => setTimeout(syncHudState, 300));
+  } else {
+    setTimeout(syncHudState, 300);
+  }
+  setInterval(syncHudState, 1200);
 })();
 </script>
 
