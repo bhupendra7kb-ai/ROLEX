@@ -252,7 +252,7 @@ def execute_phone_action(user_text: str) -> str | None:
         if re.search(r"(next|agla|अगला)", low):
             _run(["input", "keyevent", "87"])
             return "Ji Big Boss, agla gaana laga diya hai."
-        if re.search(r"(previous|prev|pichla|पिछला)", low):
+        if re.fullmatch(r"(?:media\s+)?(?:play|pause|resume|play\s*pause|gaana\s*roko|ruk|roko)(?:\s*karo|\s*kar)?", low):
             _run(["input", "keyevent", "88"])
             return "Ji Big Boss, pichla gaana chala diya hai."
         _run(["input", "keyevent", "85"])
@@ -429,19 +429,16 @@ def execute_phone_action(user_text: str) -> str | None:
         q_clean = re.sub(r"\s+", " ", q_clean).strip().strip("\"\'“”‘’")
         is_spotify = bool(re.search(r"(spotify|स्पॉटिफाई)", low))
         if q_clean:
-            pkg = "com.spotify.music" if is_spotify else "com.google.android.apps.youtube.music"
-            app_label = "Spotify" if is_spotify else "YT Music"
-            if wants_play:
-                _run([
-                    "am", "start", "--user", "0",
-                    "-a", "android.media.action.MEDIA_PLAY_FROM_SEARCH",
-                    "-p", pkg,
-                    "--es", "query", q_clean
-                ])
-                return f"Ji Big Boss, {app_label} par '{q_clean}' play kar diya hai."
             enc = urllib.parse.quote(q_clean)
-            uri = f"spotify:search:{enc}" if is_spotify else f"https://music.youtube.com/search?q={enc}"
-            _run(["am", "start", "--user", "0", "-f", "0x10008000", "-a", "android.intent.action.VIEW", "-d", uri])
+            app_label = "Spotify" if is_spotify else "YT Music"
+            if is_spotify:
+                _run(["am", "start", "--user", "0", "-a", "android.intent.action.VIEW", "-d", f"spotify:search:{enc}"])
+                return f"Ji Big Boss, {app_label} par '{q_clean}' khol diya hai."
+            # Open YT Music search URL directly (reliably launches YT Music app with query)
+            _run(["am", "start", "--user", "0", "-a", "android.intent.action.VIEW", "-d", f"https://music.youtube.com/search?q={enc}"])
+            if wants_play:
+                _run(["am", "start", "--user", "0", "-a", "android.media.action.MEDIA_PLAY_FROM_SEARCH", "-p", "com.google.android.apps.youtube.music", "--es", "query", q_clean])
+                return f"Ji Big Boss, {app_label} par '{q_clean}' search aur play kar diya hai."
             return f"Ji Big Boss, {app_label} par '{q_clean}' search kar diya hai."
 
     # 13. Google Search
@@ -570,6 +567,9 @@ def execute_phone_action(user_text: str) -> str | None:
         pkg = app_aliases.get(matched_key) if matched_key else _find_installed_package(raw_app)
         display_name = matched_key or raw_app
         if pkg:
+            if pkg in uri_fallbacks:
+                _run(["am", "start", "--user", "0", "-a", "android.intent.action.VIEW", "-d", uri_fallbacks[pkg]])
+                return f"Ji Big Boss, {display_name} open kar diya hai."
             if _launch_package(pkg):
                 return f"Ji Big Boss, {display_name} open kar diya hai."
             if pkg in uri_fallbacks:
