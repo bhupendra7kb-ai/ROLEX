@@ -156,7 +156,28 @@ def _launch_package(pkg: str) -> bool:
     if not pkg:
         return False
 
-    # 1. Verified VIEW deep-link with FLAG_ACTIVITY_NEW_TASK (most reliable in Termux)
+    # 1. Fastest & most reliable: monkey (opens app directly, brings background app to front, never opens Chrome)
+    rc_m, out_m = _run(["monkey", "-p", pkg, "-c", "android.intent.category.LAUNCHER", "1"])
+    out_m_s = out_m or ""
+    if "Events injected: 1" in out_m_s or (rc_m == 0 and "No activities found" not in out_m_s and "Aborted" not in out_m_s):
+        return True
+
+    # 2. Exact activity launch with NEW_TASK + RESET_TASK_IF_NEEDED (0x10200000)
+    rc_res, out_res = _run(["cmd", "package", "resolve-activity", "--brief", pkg])
+    if rc_res == 0 and out_res:
+        lines = [ln.strip() for ln in out_res.splitlines() if "/" in ln and not ln.strip().startswith("priority")]
+        if lines:
+            comp = lines[-1]
+            rc_n, out_n = _run(["am", "start", "-f", "0x10200000", "-n", comp])
+            if "Starting: Intent" in (out_n or "") or rc_n == 0:
+                return True
+
+    # 3. Direct MAIN/LAUNCHER intent with package lock
+    rc_f, out_f = _run(["am", "start", "-f", "0x10200000", "-a", "android.intent.action.MAIN", "-c", "android.intent.category.LAUNCHER", "-p", pkg])
+    if "Starting: Intent" in (out_f or "") or rc_f == 0:
+        return True
+
+    # 4. Package-locked VIEW deep-link (with -p pkg ONLY, so it never falls back to Chrome)
     direct_urls = {
         "com.google.android.youtube": "https://www.youtube.com",
         "com.google.android.apps.youtube.music": "https://music.youtube.com",
@@ -166,34 +187,13 @@ def _launch_package(pkg: str) -> bool:
         "com.google.android.apps.maps": "https://maps.google.com/",
         "com.spotify.music": "https://open.spotify.com/",
         "org.telegram.messenger": "https://t.me/",
-        "com.openai.chatgpt": "https://chatgpt.com/",
     }
     if pkg in direct_urls:
-        rc_u, out_u = _run(["am", "start", "-f", "0x10000000", "-a", "android.intent.action.VIEW", "-p", pkg, "-d", direct_urls[pkg]])
-        if rc_u == 0 and "Error" not in (out_u or "") and "Exception" not in (out_u or ""):
-            return True
-        rc_u2, out_u2 = _run(["am", "start", "-f", "0x10000000", "-a", "android.intent.action.VIEW", "-d", direct_urls[pkg]])
-        if rc_u2 == 0 and "Error" not in (out_u2 or ""):
+        rc_u, out_u = _run(["am", "start", "-f", "0x10200000", "-a", "android.intent.action.VIEW", "-p", pkg, "-d", direct_urls[pkg]])
+        if "Starting: Intent" in (out_u or "") or rc_u == 0:
             return True
 
-    # 2. Resolve exact launcher activity & launch via am start -n with NEW_TASK
-    rc_res, out_res = _run(["cmd", "package", "resolve-activity", "--brief", pkg])
-    if rc_res == 0 and out_res:
-        lines = [ln.strip() for ln in out_res.splitlines() if "/" in ln and not ln.strip().startswith("priority")]
-        if lines:
-            comp = lines[-1]
-            rc_n, out_n = _run(["am", "start", "-f", "0x10000000", "-n", comp])
-            if rc_n == 0 and "Error" not in (out_n or "") and "Exception" not in (out_n or ""):
-                return True
-
-    # 3. Reliable monkey launcher
-    rc_m, out_m = _run(["monkey", "-p", pkg, "-c", "android.intent.category.LAUNCHER", "1"])
-    if rc_m == 0 and "No activities found" not in (out_m or "") and "Error" not in (out_m or ""):
-        return True
-
-    # 4. Final fallback: MAIN/LAUNCHER with NEW_TASK
-    rc_f, out_f = _run(["am", "start", "-f", "0x10000000", "-a", "android.intent.action.MAIN", "-c", "android.intent.category.LAUNCHER", "-p", pkg])
-    return rc_f == 0 and "Error" not in (out_f or "") and "Exception" not in (out_f or "")
+    return False
 
 
 def execute_phone_action(user_text: str) -> str | None:
