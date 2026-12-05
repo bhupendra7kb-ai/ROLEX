@@ -155,7 +155,7 @@ def _launch_package(pkg: str) -> bool:
     return False
 
 def execute_phone_action(user_text: str) -> str | None:
-    raw = (user_text or "").strip()
+    raw = (user_text or "").strip().strip("\"\x27“”‘’").strip()
     if not raw:
         return None
     cleaned = re.sub(r"^(?:hey|hi|hello|oye|ok|okay)?\s*(?:rolex|रोलेक्स)[,\s]*", "", raw, flags=re.I).strip()
