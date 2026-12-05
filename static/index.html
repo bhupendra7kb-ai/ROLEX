@@ -312,170 +312,6 @@
   }
 </style>
 
-<style id="rolex-3d-cmd-btns-style">
-  @keyframes rolexLightBlueOuterGlow {
-    0%, 100% {
-      box-shadow:
-        0 4px 8px rgba(2, 6, 23, 0.45),
-        inset 0 2px 3px rgba(255, 255, 255, 0.75),
-        inset 0 -3px 5px rgba(3, 105, 161, 0.55),
-        0 0 9px 2px rgba(125, 211, 252, 0.75),
-        0 0 18px 4px rgba(56, 189, 248, 0.42);
-    }
-    50% {
-      box-shadow:
-        0 4px 10px rgba(2, 6, 23, 0.55),
-        inset 0 2px 4px rgba(255, 255, 255, 0.9),
-        inset 0 -3px 5px rgba(3, 105, 161, 0.65),
-        0 0 13px 3px rgba(125, 211, 252, 0.95),
-        0 0 24px 6px rgba(56, 189, 248, 0.65);
-    }
-  }
-
-  .rolex-3d-send-btn {
-    background:
-      radial-gradient(circle at 30% 22%, rgba(255, 255, 255, 0.72) 0%, rgba(186, 230, 253, 0.35) 38%, transparent 68%),
-      linear-gradient(145deg, #7dd3fc 0%, #38bdf8 52%, #0284c7 100%) !important;
-    color: #041b2d !important;
-    border: 1.5px solid #bae6fd !important;
-    font-weight: 700 !important;
-    text-shadow: 0 1px 0 rgba(255, 255, 255, 0.65) !important;
-    overflow: visible !important;
-    animation: rolexLightBlueOuterGlow 2.2s infinite ease-in-out !important;
-    transition: transform 0.14s ease, filter 0.2s ease !important;
-  }
-
-  .rolex-3d-send-btn:active {
-    transform: translateY(2px) scale(0.96) !important;
-    box-shadow:
-      0 1px 3px rgba(2, 6, 23, 0.5),
-      inset 0 2px 5px rgba(3, 105, 161, 0.75),
-      0 0 14px 3px rgba(125, 211, 252, 0.9) !important;
-  }
-
-  .rolex-3d-tool-btn {
-    background:
-      radial-gradient(circle at 30% 22%, rgba(186, 230, 253, 0.45) 0%, rgba(56, 189, 248, 0.16) 42%, transparent 72%),
-      linear-gradient(145deg, #162a4a 0%, #0b172c 58%, #060d1a 100%) !important;
-    color: #e0f2fe !important;
-    border: 1.5px solid #7dd3fc !important;
-    overflow: visible !important;
-    animation: rolexLightBlueOuterGlow 2.4s infinite ease-in-out !important;
-    transition: transform 0.14s ease, filter 0.2s ease !important;
-  }
-
-  .rolex-3d-tool-btn:active {
-    transform: translateY(2px) scale(0.94) !important;
-    box-shadow:
-      0 1px 3px rgba(2, 6, 23, 0.7),
-      inset 0 2px 5px rgba(2, 6, 23, 0.9),
-      0 0 14px 3px rgba(125, 211, 252, 0.9) !important;
-  }
-</style>
-
-<style id="rolex-3d-crystal-cmd-style">
-  @keyframes rolexCornerShinePulse {
-    0%, 100% {
-      filter: drop-shadow(0 0 9px rgba(125, 211, 252, 0.55)) drop-shadow(0 8px 18px rgba(2, 6, 23, 0.72));
-    }
-    50% {
-      filter: drop-shadow(0 0 15px rgba(186, 230, 253, 0.85)) drop-shadow(0 10px 22px rgba(2, 6, 23, 0.82));
-    }
-  }
-
-  .rolex-crystal-cmd-wrap {
-    position: relative !important;
-    padding: 2px !important;
-    border-radius: 18px !important;
-    background: linear-gradient(
-      135deg,
-      rgba(224, 242, 254, 0.92) 0%,
-      rgba(56, 189, 248, 0.55) 35%,
-      rgba(14, 165, 233, 0.25) 68%,
-      rgba(186, 230, 253, 0.88) 100%
-    ) !important;
-    clip-path: polygon(
-      18px 0%,
-      100% 0%,
-      100% calc(100% - 18px),
-      calc(100% - 18px) 100%,
-      0% 100%,
-      0% 18px
-    ) !important;
-    animation: rolexCornerShinePulse 2.8s infinite ease-in-out !important;
-  }
-
-  .rolex-crystal-cmd-box {
-    position: relative !important;
-    overflow: hidden !important;
-    border-radius: 16px !important;
-    border: 1px solid rgba(186, 230, 253, 0.55) !important;
-    clip-path: polygon(
-      17px 0%,
-      100% 0%,
-      100% calc(100% - 17px),
-      calc(100% - 17px) 100%,
-      0% 100%,
-      0% 17px
-    ) !important;
-    background:
-      radial-gradient(circle at 15% 15%, rgba(224, 242, 254, 0.36) 0%, transparent 48%),
-      radial-gradient(circle at 85% 85%, rgba(125, 211, 252, 0.28) 0%, transparent 52%),
-      linear-gradient(
-        135deg,
-        rgba(125, 211, 252, 0.34) 0%,
-        rgba(56, 189, 248, 0.22) 28%,
-        rgba(15, 41, 90, 0.86) 65%,
-        rgba(7, 21, 48, 0.95) 100%
-      ) !important;
-    box-shadow:
-      inset 0 2px 3px rgba(255, 255, 255, 0.72),
-      inset 0 -3px 6px rgba(3, 105, 161, 0.65),
-      inset 2px 0 4px rgba(186, 230, 253, 0.35),
-      inset -2px 0 4px rgba(2, 6, 23, 0.75) !important;
-    backdrop-filter: blur(14px) saturate(160%) !important;
-    -webkit-backdrop-filter: blur(14px) saturate(160%) !important;
-  }
-
-  .rolex-crystal-cmd-box::before {
-    content: "";
-    position: absolute;
-    inset: 0;
-    background:
-      linear-gradient(110deg, rgba(255, 255, 255, 0.35) 0%, rgba(186, 230, 253, 0.12) 32%, transparent 60%),
-      repeating-linear-gradient(
-        90deg,
-        rgba(255, 255, 255, 0.04) 0px,
-        rgba(255, 255, 255, 0.04) 2px,
-        transparent 2px,
-        transparent 8px
-      );
-    pointer-events: none;
-    z-index: 1;
-  }
-
-  .rolex-crystal-cmd-box > * {
-    position: relative;
-    z-index: 2;
-  }
-
-  .rolex-crystal-cmd-box textarea,
-  .rolex-crystal-cmd-box input[type="text"] {
-    background: rgba(8, 25, 58, 0.52) !important;
-    color: #f0f9ff !important;
-    border: 1px solid rgba(186, 230, 253, 0.42) !important;
-    border-radius: 10px !important;
-    box-shadow:
-      inset 0 2px 5px rgba(2, 6, 23, 0.6),
-      0 0 8px rgba(125, 211, 252, 0.22) !important;
-  }
-
-  .rolex-crystal-cmd-box textarea::placeholder,
-  .rolex-crystal-cmd-box input[type="text"]::placeholder {
-    color: rgba(224, 242, 254, 0.78) !important;
-  }
-</style>
-
 </head>
 <body>
   <header>
@@ -2770,71 +2606,83 @@ if (obj && obj.type === 'open_url' && obj.url) { const _a = document.createEleme
 })();
 </script>
 
-<script id="rolex-3d-cmd-btns-script">
+<style id="rolex-restore-clean-cmd-style">
+  .rolex-crystal-cmd-wrap {
+    padding: 0 !important;
+    margin: 0 !important;
+    background: transparent !important;
+    clip-path: none !important;
+    filter: none !important;
+    animation: none !important;
+  }
+  .rolex-crystal-cmd-box {
+    clip-path: none !important;
+    overflow: visible !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    animation: none !important;
+    background: #ffffff !important;
+    border: 1px solid rgba(15, 23, 42, 0.08) !important;
+    border-radius: 20px !important;
+    box-shadow: 0 6px 20px rgba(15, 23, 42, 0.08) !important;
+  }
+  .rolex-crystal-cmd-box::before {
+    display: none !important;
+    content: none !important;
+  }
+  .rolex-crystal-cmd-box textarea,
+  .rolex-crystal-cmd-box input[type="text"] {
+    background: transparent !important;
+    color: #0f172a !important;
+    border: none !important;
+    box-shadow: none !important;
+  }
+  .rolex-crystal-cmd-box textarea::placeholder,
+  .rolex-crystal-cmd-box input[type="text"]::placeholder {
+    color: #64748b !important;
+  }
+  button.rolex-3d-send-btn,
+  [role="button"].rolex-3d-send-btn {
+    background: #0f172a !important;
+    color: #ffffff !important;
+    border: none !important;
+    box-shadow: none !important;
+    text-shadow: none !important;
+    animation: none !important;
+    transform: none !important;
+  }
+  button.rolex-3d-tool-btn,
+  [role="button"].rolex-3d-tool-btn {
+    background: #f1f5f9 !important;
+    color: #0f172a !important;
+    border: 1px solid rgba(15, 23, 42, 0.1) !important;
+    box-shadow: none !important;
+    text-shadow: none !important;
+    animation: none !important;
+    transform: none !important;
+  }
+</style>
+<script id="rolex-restore-clean-cmd-script">
 (function() {
-  function apply3dCommandButtons() {
-    const allBtns = Array.from(document.querySelectorAll("button, [role='button']"));
-
-    const sendBtn =
-      document.getElementById("sendBtn") ||
-      document.getElementById("sendButton") ||
-      allBtns.find(b => /^\s*send\s*$/i.test((b.textContent || "").trim()));
-    if (sendBtn && sendBtn.id !== "rolexMiniModeBtn") {
-      sendBtn.classList.add("rolex-3d-send-btn");
-    }
-
-    allBtns.forEach(btn => {
-      if (!btn || btn.id === "rolexMiniModeBtn" || btn.classList.contains("rolex-3d-send-btn")) return;
-      const txt = (btn.textContent || "").trim();
-      const meta = ((btn.id || "") + " " + (btn.className || "") + " " + (btn.title || "") + " " + (btn.getAttribute("aria-label") || "")).toLowerCase();
-      const hasMicSvg = !!btn.querySelector("svg[class*='mic'], path[d*='M12 1a3'], path[d*='M19 10v2']");
-      const isUpload = txt === "+" || /upload|attach|file|plus|add/i.test(meta);
-      const isMic = /mic|voice|speak|record|stt/i.test(meta) || hasMicSvg;
-
-      if (isUpload || isMic) {
-        btn.classList.add("rolex-3d-tool-btn");
+  function unwrapAndClean() {
+    document.querySelectorAll(".rolex-crystal-cmd-wrap").forEach(wrap => {
+      const parent = wrap.parentElement;
+      if (!parent) return;
+      while (wrap.firstChild) {
+        parent.insertBefore(wrap.firstChild, wrap);
       }
+      wrap.remove();
+    });
+    document.querySelectorAll(".rolex-crystal-cmd-box").forEach(el => {
+      el.classList.remove("rolex-crystal-cmd-box");
+    });
+    document.querySelectorAll(".rolex-3d-send-btn, .rolex-3d-tool-btn").forEach(btn => {
+      btn.classList.remove("rolex-3d-send-btn", "rolex-3d-tool-btn");
     });
   }
-
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", () => setTimeout(apply3dCommandButtons, 250));
-  } else {
-    setTimeout(apply3dCommandButtons, 250);
-  }
-  setTimeout(apply3dCommandButtons, 1000);
-  setInterval(apply3dCommandButtons, 2000);
-})();
-</script>
-
-<script id="rolex-3d-crystal-cmd-script">
-(function() {
-  function applyCrystalCommandBox() {
-    const inputEl = document.querySelector("textarea, input[type='text']");
-    if (!inputEl) return;
-
-    const box =
-      inputEl.closest("form, .input-bar, .chat-input, .command-bar, .composer, footer") ||
-      inputEl.parentElement;
-    if (!box) return;
-
-    if (box.parentElement && !box.parentElement.classList.contains("rolex-crystal-cmd-wrap")) {
-      const wrap = document.createElement("div");
-      wrap.className = "rolex-crystal-cmd-wrap";
-      box.parentElement.insertBefore(wrap, box);
-      wrap.appendChild(box);
-    }
-
-    box.classList.add("rolex-crystal-cmd-box");
-  }
-
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", () => setTimeout(applyCrystalCommandBox, 250));
-  } else {
-    setTimeout(applyCrystalCommandBox, 250);
-  }
-  setTimeout(applyCrystalCommandBox, 1000);
-  setInterval(applyCrystalCommandBox, 2000);
+  unwrapAndClean();
+  setTimeout(unwrapAndClean, 300);
+  setTimeout(unwrapAndClean, 1200);
 })();
 </script>
 
