@@ -174,14 +174,18 @@ def execute_phone_action(user_text: str) -> str | None:
     if re.search(r"(vibration\s*mode|vibrate\s*mode|silent\s*mode|ring\s*mode|general\s*mode|वाइब्रेशन\s*मोड|साइलेंट\s*मोड)", low):
         if re.search(r"(vibration|vibrate|वाइब्रेशन)", low):
             _run(["termux-volume", "ring", "0"])
+            _run(["termux-volume", "notification", "0"])
             _run(["termux-vibrate", "-d", "400"])
-            _run(["am", "start", "--user", "0", "-a", "android.settings.SOUND_SETTINGS"])
-            return "Ji Big Boss, phone ko vibration mode par set karne ke liye Sound settings khol di hain."
+            return "Ji Big Boss, phone vibration mode par kar diya hai."
         if re.search(r"(silent|साइलेंट)", low):
             _run(["termux-volume", "ring", "0"])
             _run(["termux-volume", "notification", "0"])
-            return "Ji Big Boss, phone silent kar diya hai."
+            _run(["termux-volume", "system", "0"])
+            _run(["input", "keyevent", "164"])
+            return "Ji Big Boss, phone silent mode par kar diya hai."
         _run(["termux-volume", "ring", "7"])
+        _run(["termux-volume", "notification", "7"])
+        _run(["termux-volume", "system", "7"])
         return "Ji Big Boss, phone normal ring mode par kar diya hai."
 
     if re.search(r"(vibrate|वाइब्रेट)", low):
@@ -201,7 +205,7 @@ def execute_phone_action(user_text: str) -> str | None:
             except Exception:
                 pass
 
-    # 4. Volume Control (Handles "volume ko 1 per karo" & "volume full karo")
+    # 4. Volume Control (Sets media, ring & notification proportionally)
     m_vol = re.search(r"(?:volume|awaz|awaaz|वॉल्यूम|आवाज).*?(full|max|high|low|mute|silent|kam|jyada|zyada|फुल|कम|ज्यादा|\d{1,2})", low)
     if m_vol:
         val_str = m_vol.group(1)
@@ -215,9 +219,12 @@ def execute_phone_action(user_text: str) -> str | None:
             lvl = 12
         else:
             lvl = max(0, min(15, int(val_str)))
+        r_lvl = round(lvl * 7 / 15)
         rc, _ = _run(["termux-volume", "music", str(lvl)])
+        _run(["termux-volume", "ring", str(r_lvl)])
+        _run(["termux-volume", "notification", str(r_lvl)])
         if rc == 0:
-            return f"Ji Big Boss, media volume {lvl} par set kar diya hai."
+            return f"Ji Big Boss, phone ka volume {lvl}/15 par set kar diya hai."
         _run(["am", "start", "--user", "0", "-a", "android.settings.SOUND_SETTINGS"])
         return "Big Boss, volume badalne ke liye Termux:API ko Do Not Disturb / Audio permission dein (Sound settings khol di hain)."
 

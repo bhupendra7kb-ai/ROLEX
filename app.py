@@ -53,7 +53,7 @@ async def chat_stream(request: web.Request) -> web.StreamResponse:
     auto_reply = execute_phone_action(message)
     if auto_reply:
         append_msg(sid, "assistant", auto_reply)
-        await resp.write(f"data: {json.dumps({'type': 'chunk', 'text': auto_reply})}\n\n".encode("utf-8"))
+        await resp.write(f"data: {json.dumps({'type': 'chunk', 'delta': auto_reply, 'text': auto_reply})}\n\n".encode("utf-8"))
         await resp.write(b'data: {"type": "done"}\n\n')
         await resp.write_eof()
         return resp
