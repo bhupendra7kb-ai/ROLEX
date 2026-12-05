@@ -333,7 +333,7 @@ def execute_phone_action(user_text: str) -> str | None:
                     return f"Big Boss, SMS ke liye contacts mein '{who}' nahi mila."
                 num = re.sub(r"[\s-]+", "", cnum)
                 label = cname
-            _run(["am", "start", "--user", "0", "-a", "android.intent.action.SENDTO", "-d", f"smsto:{num}", "--es", "sms_body", raw_msg])
+            _run(["am", "start", "--user", "0", "-a", "android.intent.action.VIEW", "-d", f"sms:{num}", "--es", "sms_body", raw_msg])
             return f"Ji Big Boss, {label} ko SMS bhejne ke liye Messages khol diya hai."
 
     # 9B. WhatsApp Voice / Video Call (Number OR Contact Name)
