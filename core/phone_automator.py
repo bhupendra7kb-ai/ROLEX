@@ -204,6 +204,40 @@ def execute_phone_action(user_text: str) -> str | None:
             _run(["am", "start", "--user", "0", "-a", "android.intent.action.VIEW", "-d", f"https://music.youtube.com/search?q={enc}"])
             return f"Ji Big Boss, YT Music par '{q_clean}' search kar diya hai."
 
+    # 12C. Normal YouTube Play/Search (bina music ke)
+    if re.search(r"\b(you\s*tub[e]?|yt|यूट्यूब)\b", low) and not re.search(r"(mu[sz]i[ck]|ytm|म्यूजिक)", low):
+        wants_play = bool(re.search(r"\b(play|bajao|chalao|chala|sunao|बजाओ|चलाओ|सुनाओ)\b", low))
+        q_yt = re.sub(
+            r"\b(?:you\s*tub[e]?|yt|यूट्यूब|par|per|pe|mein|me|on|in|ko|ka|ke|ki|and|aur|पर|में|को|और|"
+            r"open|kholo|khol|chalu\s*karo|chalu\s*kar|start|"
+            r"search\s*karo|search\s*kar|search|dhundo|batao|dikhao|खोजो|सर्च\s*करो|सर्च|"
+            r"play\s*karo|play\s*kar|play|bajao|chalao|chala|sunao|karo|kar|de|do|बजाओ|चलाओ|सुनाओ)\b",
+            " ",
+            cleaned,
+            flags=re.I
+        )
+        q_yt = re.sub(r"\s+", " ", q_yt).strip().strip("\"\'“”‘’")
+        if q_yt:
+            enc_yt = urllib.parse.quote(q_yt)
+            if wants_play:
+                vid_id = ""
+                try:
+                    req = urllib.request.Request(
+                        f"https://www.youtube.com/results?search_query={enc_yt}",
+                        headers={"User-Agent": "Mozilla/5.0"}
+                    )
+                    html = urllib.request.urlopen(req, timeout=5).read().decode("utf-8", errors="ignore")
+                    ids = re.findall(r'"videoId":"([a-zA-Z0-9_-]{11})"', html)
+                    if ids:
+                        vid_id = ids[0]
+                except Exception:
+                    vid_id = ""
+                if vid_id:
+                    _run(["am", "start", "--user", "0", "-a", "android.intent.action.VIEW", "-d", f"https://www.youtube.com/watch?v={vid_id}"])
+                    return f"Ji Big Boss, YouTube par '{q_yt}' play kar diya hai."
+            _run(["am", "start", "--user", "0", "-a", "android.intent.action.VIEW", "-d", f"https://www.youtube.com/results?search_query={enc_yt}"])
+            return f"Ji Big Boss, YouTube par '{q_yt}' search kar diya hai."
+
     # 1. Flashlight / Torch
     if re.search(r"(torchlight|flashlight|flash\s*light|torch|light|टॉर्च|फ्लैश|लाइट)", low) and re.search(r"(on|off|chalu|kholo|jalao|band|bujhao|karo|ऑन|ऑफ|चालू|बंद|जलाओ|बुझाओ)", low):
         turn_on = bool(re.search(r"(on|chalu|kholo|jalao|ऑन|चालू|जलाओ)", low)) and not bool(re.search(r"(off|band|bujhao|ऑफ|बंद|बुझाओ)", low))
