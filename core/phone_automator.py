@@ -336,9 +336,33 @@ def execute_phone_action(user_text: str) -> str | None:
             _run(["am", "start", "--user", "0", "-a", "android.intent.action.SENDTO", "-d", f"smsto:{num}", "--es", "sms_body", raw_msg])
             return f"Ji Big Boss, {label} ko SMS bhejne ke liye Messages khol diya hai."
 
+    # 9B. WhatsApp Voice / Video Call (Number OR Contact Name)
+    if re.search(r"(whatsapp|व्हाट्सएप)", cleaned, re.I) and re.search(r"(call|video\s*call|कॉल)", cleaned, re.I):
+        is_video = bool(re.search(r"(video|वीडियो)", cleaned, re.I))
+        m_wc = (
+            re.search(r"^(.+?)\s+(?:ko\s+|par\s+|per\s+|को\s+)?(?:whatsapp|व्हाट्सएप)\s+(?:video\s+)?(?:call|कॉल)", cleaned, re.I)
+            or re.search(r"^(?:whatsapp|व्हाट्सएप)\s+(?:video\s+)?(?:call|कॉल)\s+(?:to\s+|par\s+|per\s+|ko\s+)?(.+?)(?:\s+(?:ko|par|per|karo|kar|lagao))?$", cleaned, re.I)
+        )
+        if m_wc:
+            who = (m_wc.group(1) or "").strip()
+            digits = re.sub(r"[^\d]", "", who)
+            if len(digits) >= 10:
+                num = ("91" + digits) if len(digits) == 10 else digits
+                label = num
+            else:
+                cname, cnum = _lookup_contact(who)
+                if not cnum:
+                    return f"Big Boss, WhatsApp call ke liye contacts mein '{who}' nahi mila."
+                c_digits = re.sub(r"[^\d]", "", cnum)
+                num = ("91" + c_digits) if len(c_digits) == 10 else c_digits
+                label = cname
+            _run(["am", "start", "--user", "0", "-a", "android.intent.action.VIEW", "-d", f"https://wa.me/{num}"])
+            kind = "video call" if is_video else "call"
+            return f"Ji Big Boss, {label} ko WhatsApp {kind} ke liye chat khol di hai (upar {kind} icon par tap karein)."
+
     # 10. WhatsApp Direct Message (ANY Word Order)
     if re.search(r"(whatsapp|व्हाट्सएप)", cleaned, re.I):
-        wa_clean = re.sub(r"\s+(?:bhejo|bejo|bhej\s*do|bhej|send\s*karo|send|karo|likho|भेजो|भेज\s*दो)$", "", cleaned, flags=re.I).strip()
+        wa_clean = re.sub(r"\s+(?:bhejo|bejo|bhej\s*do|bhej\s*de|bhej|send\s*karo|send\s*kar|send\s*de|send|karo|kar|likho|भेजो|भेज\s*दो)$", "", cleaned, flags=re.I).strip()
         m_wa = (
             re.search(r"^(?:whatsapp|व्हाट्सएप)\s+(?:par\s+|per\s+|pe\s+|to\s+|पर\s+)?(.+?)\s+(?:ko\s+|को\s+)(?:message\s+|msg\s+|bhejo\s+|send\s+|भेजो\s+)?[:\-]?\s*(.+)$", wa_clean, re.I)
             or re.search(r"^(.+?)\s+(?:ko\s+|को\s+)(?:whatsapp|व्हाट्सएप)\s+(?:par\s+|per\s+|pe\s+|पर\s+)?(?:message\s+|msg\s+|bhejo\s+|send\s+|भेजो\s+)?[:\-]?\s*(.+)$", wa_clean, re.I)
