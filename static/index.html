@@ -232,24 +232,26 @@
     100% { transform: rotate(360deg); }
   }
   @keyframes rcReactorPulse {
-    0%, 100% { box-shadow: 0 0 12px rgba(56, 189, 248, 0.75), 0 0 26px rgba(14, 165, 233, 0.45); }
-    50% { box-shadow: 0 0 20px rgba(56, 189, 248, 1), 0 0 38px rgba(14, 165, 233, 0.75); }
+    0%, 100% { box-shadow: 0 0 10px rgba(56, 189, 248, 0.8), 0 0 22px rgba(14, 165, 233, 0.5); }
+    50% { box-shadow: 0 0 16px rgba(56, 189, 248, 1), 0 0 32px rgba(14, 165, 233, 0.8); }
   }
   #rolexRcBubble {
     position: fixed;
-    right: 18px;
+    right: 16px;
     bottom: 22px;
-    width: 62px;
-    height: 62px;
+    width: 55px;
+    height: 55px;
     border-radius: 50%;
     z-index: 99999;
     display: none;
     align-items: center;
     justify-content: center;
-    background: radial-gradient(circle, #0ea5e9 0%, #0f172a 70%);
-    border: 2px solid #38bdf8;
-    cursor: pointer;
+    overflow: hidden;
+    background: #020617;
+    border: 1.5px solid #38bdf8;
+    cursor: grab;
     user-select: none;
+    touch-action: none;
     -webkit-tap-highlight-color: transparent;
     animation: rcReactorPulse 2.2s infinite ease-in-out;
   }
@@ -257,12 +259,12 @@
     display: flex !important;
   }
   #rolexRcBubble img {
-    width: 54px;
-    height: 54px;
+    width: 100%;
+    height: 100%;
     border-radius: 50%;
     object-fit: cover;
     pointer-events: none;
-    animation: rcReactorSpin 6s linear infinite;
+    animation: rcReactorSpin 4.5s linear infinite;
   }
   .rc-cmd-hidden {
     display: none !important;
@@ -2202,6 +2204,14 @@ if (obj && obj.type === 'open_url' && obj.url) { const _a = document.createEleme
     return !!(cmdContainer && inputEl);
   }
 
+  function getReactorSrc() {
+    const imgs = Array.from(document.querySelectorAll("img"));
+    const match = imgs.find(i => /arc|reactor|logo|orb|rolex/i.test((i.src || "") + " " + (i.id || "") + " " + (i.className || "")));
+    if (match && match.src) return match.src;
+    if (imgs.length > 0 && imgs[0].src) return imgs[0].src;
+    return "/static/arc_reactor.png";
+  }
+
   function clearCollapseTimer() {
     if (collapseTimer) {
       clearTimeout(collapseTimer);
@@ -2231,6 +2241,63 @@ if (obj && obj.type === 'open_url' && obj.url) { const _a = document.createEleme
     }, delayMs);
   }
 
+  function makeDraggable(el, onTap) {
+    let dragging = false;
+    let moved = false;
+    let startX = 0, startY = 0, origX = 0, origY = 0;
+
+    function onStart(clientX, clientY) {
+      const rect = el.getBoundingClientRect();
+      dragging = true;
+      moved = false;
+      startX = clientX;
+      startY = clientY;
+      origX = rect.left;
+      origY = rect.top;
+      el.style.right = "auto";
+      el.style.bottom = "auto";
+      el.style.left = origX + "px";
+      el.style.top = origY + "px";
+    }
+
+    function onMove(clientX, clientY) {
+      if (!dragging) return;
+      const dx = clientX - startX;
+      const dy = clientY - startY;
+      if (Math.abs(dx) > 6 || Math.abs(dy) > 6) moved = true;
+      const maxX = window.innerWidth - el.offsetWidth - 6;
+      const maxY = window.innerHeight - el.offsetHeight - 6;
+      const nx = Math.max(6, Math.min(maxX, origX + dx));
+      const ny = Math.max(6, Math.min(maxY, origY + dy));
+      el.style.left = nx + "px";
+      el.style.top = ny + "px";
+    }
+
+    function onEnd() {
+      if (!dragging) return;
+      dragging = false;
+      if (!moved && typeof onTap === "function") onTap();
+    }
+
+    el.addEventListener("touchstart", e => {
+      const t = e.touches[0];
+      onStart(t.clientX, t.clientY);
+    }, { passive: true });
+    window.addEventListener("touchmove", e => {
+      if (!dragging) return;
+      const t = e.touches[0];
+      onMove(t.clientX, t.clientY);
+    }, { passive: true });
+    window.addEventListener("touchend", onEnd);
+
+    el.addEventListener("mousedown", e => {
+      e.preventDefault();
+      onStart(e.clientX, e.clientY);
+    });
+    window.addEventListener("mousemove", e => onMove(e.clientX, e.clientY));
+    window.addEventListener("mouseup", onEnd);
+  }
+
   function initRcBubble() {
     if (document.getElementById("rolexRcBubble")) return;
     if (!findElements()) return;
@@ -2240,13 +2307,12 @@ if (obj && obj.type === 'open_url' && obj.url) { const _a = document.createEleme
     bubble.title = "ROLEX Command Bubble";
 
     const img = document.createElement("img");
-    img.src = "/static/arc_reactor.png";
+    img.src = getReactorSrc();
     img.alt = "RC";
-    img.onerror = function() { this.style.display = "none"; bubble.textContent = "RC"; bubble.style.color = "#38bdf8"; bubble.style.fontWeight = "800"; };
     bubble.appendChild(img);
     document.body.appendChild(bubble);
 
-    bubble.addEventListener("click", () => {
+    makeDraggable(bubble, () => {
       showCommandBar();
       scheduleCollapse(4000);
     });
