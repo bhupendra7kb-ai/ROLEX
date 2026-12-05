@@ -328,7 +328,7 @@
     }
   }
 
-  @keyframes rolexRcBottomFloat {
+  @keyframes rolexCmdBubbleFloatMid {
     0%, 100% {
       transform: translateX(-50%) translateY(0px);
     }
@@ -408,14 +408,16 @@
     display: none !important;
   }
 
-  body.rolex-mini-hud-active .rolex-rc-floating-mid {
+  .rolex-cmd-bubble-bottom-mid {
     position: fixed !important;
     left: 50% !important;
     right: auto !important;
-    bottom: 28px !important;
+    bottom: 26px !important;
     top: auto !important;
-    z-index: 25 !important;
-    animation: rolexRcBottomFloat 2.8s ease-in-out infinite !important;
+    margin-left: 0 !important;
+    margin-right: 0 !important;
+    z-index: 30 !important;
+    animation: rolexCmdBubbleFloatMid 2.8s ease-in-out infinite !important;
     box-shadow:
       0 0 24px rgba(56, 189, 248, 0.65),
       0 12px 28px rgba(1, 4, 15, 0.85) !important;
@@ -2815,21 +2817,35 @@ if (obj && obj.type === 'open_url' && obj.url) { const _a = document.createEleme
     return hud;
   }
 
-  function findRcBubble() {
-    const candidates = Array.from(document.querySelectorAll("img, button, div, span, [role='button']"));
-    for (const el of candidates) {
+  function isInHeaderOrHistory(el) {
+    if (!el) return true;
+    const rect = el.getBoundingClientRect();
+    const header = el.closest("header, nav, .top-bar, .app-header, .header");
+    if (header) return true;
+    if (rect.top < 110) return true;
+    return false;
+  }
+
+  function findCommandBubble() {
+    const all = Array.from(document.querySelectorAll("button, div, span, img, [role='button']"));
+    for (const el of all) {
       if (!el || el.id === "rolexMiniGlassyHud" || el.id === "rolexMiniModeBtn") continue;
       if (el.closest("#rolexMiniGlassyHud")) continue;
-      const src = (el.getAttribute && (el.getAttribute("src") || "")) || "";
-      const cls = ((el.className && String(el.className)) || "").toLowerCase();
+      if (isInHeaderOrHistory(el)) continue;
+
       const id = (el.id || "").toLowerCase();
-      const alt = (el.getAttribute && (el.getAttribute("alt") || "")) || "";
-      const hasArcImg = src.includes("arc_reactor") || /arc|reactor|rc|bubble|orb|floating/i.test(cls + " " + id + " " + alt);
-      if (hasArcImg) {
-        const rect = el.getBoundingClientRect();
-        if (rect.width >= 36 && rect.width <= 140 && rect.height >= 36 && rect.height <= 140) {
-          return el.closest("button, [role='button'], .floating-rc, .rc-bubble") || el;
-        }
+      const cls = ((el.className && String(el.className)) || "").toLowerCase();
+      const title = ((el.getAttribute && (el.getAttribute("title") || el.getAttribute("aria-label") || "")) || "").toLowerCase();
+      const style = window.getComputedStyle(el);
+      const isFixedOrFloat = style.position === "fixed" || style.position === "sticky";
+      const rect = el.getBoundingClientRect();
+
+      const matchesCmdBubble =
+        /cmd.*bubble|command.*bubble|rc-bubble|floating-rc|mini-bubble|bubble-btn|rolex-bubble/i.test(id + " " + cls + " " + title) ||
+        (isFixedOrFloat && rect.width >= 38 && rect.width <= 130 && rect.height >= 38 && rect.height <= 130 && rect.top > window.innerHeight * 0.45);
+
+      if (matchesCmdBubble) {
+        return el;
       }
     }
     return null;
@@ -2841,24 +2857,34 @@ if (obj && obj.type === 'open_url' && obj.url) { const _a = document.createEleme
     const isMini = !!(btn && btn.classList.contains("mini-active"));
     document.body.classList.toggle("rolex-mini-hud-active", isMini);
 
-    const rc = findRcBubble();
-    if (rc) {
-      rc.classList.toggle("rolex-rc-floating-mid", isMini);
+    document.querySelectorAll(".rolex-rc-floating-mid").forEach(el => {
+      el.classList.remove("rolex-rc-floating-mid");
+    });
+
+    const cmdBubble = findCommandBubble();
+    if (cmdBubble) {
+      cmdBubble.classList.add("rolex-cmd-bubble-bottom-mid");
     }
   }
 
   document.addEventListener("click", (e) => {
     if (e.target && e.target.closest("#rolexMiniModeBtn")) {
-      setTimeout(syncHudState, 20);
+      setTimeout(syncHudState, 30);
     }
   }, true);
 
+  const observer = new MutationObserver(() => syncHudState());
+
   if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", () => setTimeout(syncHudState, 300));
+    document.addEventListener("DOMContentLoaded", () => {
+      setTimeout(syncHudState, 250);
+      observer.observe(document.body, { childList: true, subtree: true, attributes: true });
+    });
   } else {
-    setTimeout(syncHudState, 300);
+    setTimeout(syncHudState, 250);
+    observer.observe(document.body, { childList: true, subtree: true, attributes: true });
   }
-  setInterval(syncHudState, 1200);
+  setInterval(syncHudState, 1000);
 })();
 </script>
 
