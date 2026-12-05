@@ -266,6 +266,48 @@
   }
 </style>
 
+<style id="rolex-mini-mode-style">
+  @keyframes rolexMiniGlow {
+    0%, 100% {
+      box-shadow: 0 0 8px rgba(56, 189, 248, 0.75), 0 0 18px rgba(14, 165, 233, 0.45);
+    }
+    50% {
+      box-shadow: 0 0 14px rgba(56, 189, 248, 1), 0 0 28px rgba(14, 165, 233, 0.8);
+    }
+  }
+  #rolexMiniModeBtn {
+    width: 38px;
+    height: 38px;
+    min-width: 38px;
+    border-radius: 50%;
+    border: 1.5px solid #38bdf8;
+    background: radial-gradient(circle at 30% 30%, #0ea5e9, #020617 75%);
+    color: #e0f2fe;
+    font-size: 16px;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    flex-shrink: 0;
+    margin-right: 6px;
+    -webkit-tap-highlight-color: transparent;
+    animation: rolexMiniGlow 2s infinite ease-in-out;
+    transition: transform 0.18s ease, background 0.2s ease;
+  }
+  #rolexMiniModeBtn:active {
+    transform: scale(0.92);
+  }
+  #rolexMiniModeBtn.mini-active {
+    background: radial-gradient(circle at 30% 30%, #38bdf8, #0369a1 80%);
+    color: #ffffff;
+    border-color: #bae6fd;
+  }
+  .rolex-reply-minimized {
+    display: none !important;
+  }
+</style>
+
 </head>
 <body>
   <header>
@@ -2453,6 +2495,86 @@ if (obj && obj.type === 'open_url' && obj.url) { const _a = document.createEleme
       }
     }
   }, true);
+})();
+</script>
+
+<script id="rolex-mini-mode-script">
+(function() {
+  let isMinimized = false;
+  let targetSection = null;
+  let miniBtn = null;
+
+  function findReplySection() {
+    const bySelector =
+      document.getElementById("chatBox") ||
+      document.getElementById("messages") ||
+      document.getElementById("chatContainer") ||
+      document.getElementById("replySection") ||
+      document.querySelector(".chat-box, .messages, .chat-messages, .chat-container, main");
+    if (bySelector) return bySelector;
+
+    const welcomeEl = Array.from(document.querySelectorAll("div, section, main")).find(el =>
+      /ROLEX Ready|Namaste Big Boss|History clear/i.test(el.textContent || "") &&
+      el.offsetHeight > 120 &&
+      !el.querySelector("textarea, input[type='text']")
+    );
+    return welcomeEl || null;
+  }
+
+  function applyState() {
+    if (!targetSection) targetSection = findReplySection();
+    if (!targetSection || !miniBtn) return;
+
+    if (isMinimized) {
+      targetSection.classList.add("rolex-reply-minimized");
+      miniBtn.classList.add("mini-active");
+      miniBtn.innerHTML = "&#9650;";
+      miniBtn.title = "Expand Reply Section";
+    } else {
+      targetSection.classList.remove("rolex-reply-minimized");
+      miniBtn.classList.remove("mini-active");
+      miniBtn.innerHTML = "&#9660;";
+      miniBtn.title = "Minimize Reply Section";
+    }
+  }
+
+  function initMiniModeBtn() {
+    if (document.getElementById("rolexMiniModeBtn")) return;
+
+    const inputEl = document.querySelector("textarea, input[type='text']");
+    if (!inputEl) return;
+
+    const cmdContainer = inputEl.closest("form, .input-bar, .chat-input, .command-bar, footer") || inputEl.parentElement;
+    if (!cmdContainer) return;
+
+    targetSection = findReplySection();
+
+    miniBtn = document.createElement("button");
+    miniBtn.type = "button";
+    miniBtn.id = "rolexMiniModeBtn";
+    miniBtn.innerHTML = "&#9660;";
+    miniBtn.title = "Minimize Reply Section";
+
+    miniBtn.addEventListener("click", (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      isMinimized = !isMinimized;
+      applyState();
+      if (typeof window.__rolexRcCollapseAfter === "function") {
+        window.__rolexRcCollapseAfter(4000);
+      }
+    });
+
+    cmdContainer.insertBefore(miniBtn, cmdContainer.firstChild);
+    applyState();
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", () => setTimeout(initMiniModeBtn, 300));
+  } else {
+    setTimeout(initMiniModeBtn, 300);
+  }
+  setTimeout(initMiniModeBtn, 1200);
 })();
 </script>
 
