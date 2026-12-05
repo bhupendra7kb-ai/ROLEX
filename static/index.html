@@ -373,6 +373,81 @@
   }
 </style>
 
+<style id="rolex-3d-crystal-cmd-style">
+  @keyframes rolexCrystalShimmer {
+    0%, 100% {
+      box-shadow:
+        0 10px 24px rgba(2, 6, 23, 0.75),
+        0 0 18px rgba(56, 189, 248, 0.35),
+        inset 0 2px 3px rgba(224, 242, 254, 0.75),
+        inset 0 -3px 6px rgba(3, 105, 161, 0.65);
+    }
+    50% {
+      box-shadow:
+        0 12px 28px rgba(2, 6, 23, 0.85),
+        0 0 26px rgba(125, 211, 252, 0.55),
+        inset 0 2px 4px rgba(255, 255, 255, 0.9),
+        inset 0 -3px 6px rgba(14, 165, 233, 0.75);
+    }
+  }
+
+  .rolex-crystal-cmd-box {
+    position: relative !important;
+    overflow: hidden !important;
+    border-radius: 20px !important;
+    border: 1.5px solid rgba(125, 211, 252, 0.72) !important;
+    background:
+      linear-gradient(125deg,
+        rgba(255, 255, 255, 0.24) 0%,
+        rgba(125, 211, 252, 0.14) 24%,
+        rgba(14, 165, 233, 0.18) 52%,
+        rgba(8, 29, 66, 0.88) 82%,
+        rgba(4, 13, 33, 0.96) 100%
+      ),
+      linear-gradient(160deg, #1d4ed8 0%, #0f295a 38%, #071530 74%, #030a1a 100%) !important;
+    backdrop-filter: blur(14px) saturate(155%) !important;
+    -webkit-backdrop-filter: blur(14px) saturate(155%) !important;
+    animation: rolexCrystalShimmer 3s infinite ease-in-out !important;
+  }
+
+  .rolex-crystal-cmd-box::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: -35%;
+    width: 65%;
+    height: 55%;
+    background: linear-gradient(
+      115deg,
+      rgba(255, 255, 255, 0.42) 0%,
+      rgba(186, 230, 253, 0.18) 48%,
+      transparent 100%
+    );
+    transform: skewX(-22deg);
+    pointer-events: none;
+    z-index: 1;
+  }
+
+  .rolex-crystal-cmd-box > * {
+    position: relative;
+    z-index: 2;
+  }
+
+  .rolex-crystal-cmd-box textarea,
+  .rolex-crystal-cmd-box input[type="text"] {
+    background: rgba(6, 18, 42, 0.58) !important;
+    color: #f0f9ff !important;
+    border: 1px solid rgba(125, 211, 252, 0.35) !important;
+    border-radius: 12px !important;
+    box-shadow: inset 0 2px 5px rgba(2, 6, 23, 0.65) !important;
+  }
+
+  .rolex-crystal-cmd-box textarea::placeholder,
+  .rolex-crystal-cmd-box input[type="text"]::placeholder {
+    color: rgba(186, 230, 253, 0.72) !important;
+  }
+</style>
+
 </head>
 <body>
   <header>
@@ -2701,6 +2776,30 @@ if (obj && obj.type === 'open_url' && obj.url) { const _a = document.createEleme
   }
   setTimeout(apply3dCommandButtons, 1000);
   setInterval(apply3dCommandButtons, 2000);
+})();
+</script>
+
+<script id="rolex-3d-crystal-cmd-script">
+(function() {
+  function applyCrystalCommandBox() {
+    const inputEl = document.querySelector("textarea, input[type='text']");
+    if (!inputEl) return;
+
+    const box =
+      inputEl.closest("form, .input-bar, .chat-input, .command-bar, .composer, footer") ||
+      inputEl.parentElement;
+    if (!box) return;
+
+    box.classList.add("rolex-crystal-cmd-box");
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", () => setTimeout(applyCrystalCommandBox, 250));
+  } else {
+    setTimeout(applyCrystalCommandBox, 250);
+  }
+  setTimeout(applyCrystalCommandBox, 1000);
+  setInterval(applyCrystalCommandBox, 2000);
 })();
 </script>
 
