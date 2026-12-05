@@ -334,27 +334,51 @@
 
 <style id="rolex-bubble-state-glow-style">
   .rolex-edge-glow-listen,
-  .rolex-edge-glow-listen > *,
-  .rolex-edge-glow-listen img {
-    box-shadow:
-      inset 0 0 14px rgba(125, 211, 252, 0.95),
-      inset 0 0 26px rgba(56, 189, 248, 0.75) !important;
-  }
-
   .rolex-edge-glow-process,
-  .rolex-edge-glow-process > *,
-  .rolex-edge-glow-process img {
-    box-shadow:
-      inset 0 0 14px rgba(251, 146, 60, 0.98),
-      inset 0 0 26px rgba(249, 115, 22, 0.78) !important;
+  .rolex-edge-glow-speak {
+    position: relative !important;
   }
 
-  .rolex-edge-glow-speak,
-  .rolex-edge-glow-speak > *,
-  .rolex-edge-glow-speak img {
+  .rolex-edge-glow-listen::after {
+    content: "" !important;
+    position: absolute !important;
+    inset: 2px !important;
+    border-radius: inherit !important;
+    pointer-events: none !important;
+    z-index: 5 !important;
     box-shadow:
-      inset 0 0 14px rgba(248, 113, 113, 0.98),
-      inset 0 0 26px rgba(239, 68, 68, 0.78) !important;
+      inset 0 0 12px #7dd3fc,
+      inset 0 0 22px #38bdf8,
+      0 0 8px rgba(125, 211, 252, 0.55) !important;
+    border: 2px solid rgba(125, 211, 252, 0.85) !important;
+  }
+
+  .rolex-edge-glow-process::after {
+    content: "" !important;
+    position: absolute !important;
+    inset: 2px !important;
+    border-radius: inherit !important;
+    pointer-events: none !important;
+    z-index: 5 !important;
+    box-shadow:
+      inset 0 0 12px #fdba74,
+      inset 0 0 22px #f97316,
+      0 0 8px rgba(251, 146, 60, 0.55) !important;
+    border: 2px solid rgba(251, 146, 60, 0.9) !important;
+  }
+
+  .rolex-edge-glow-speak::after {
+    content: "" !important;
+    position: absolute !important;
+    inset: 2px !important;
+    border-radius: inherit !important;
+    pointer-events: none !important;
+    z-index: 5 !important;
+    box-shadow:
+      inset 0 0 12px #fca5a5,
+      inset 0 0 22px #ef4444,
+      0 0 8px rgba(248, 113, 113, 0.55) !important;
+    border: 2px solid rgba(248, 113, 113, 0.9) !important;
   }
 </style>
 
@@ -2952,62 +2976,55 @@ if (obj && obj.type === 'open_url' && obj.url) { const _a = document.createEleme
     "rolex-edge-glow-speak"
   ];
 
-  function getBubbleEl() {
-    const dragEl = document.querySelector(".rolex-bubble-draggable");
-    if (dragEl) return dragEl;
-    return document.querySelector(
+  function getBubbleContainer() {
+    const d = document.querySelector(".rolex-bubble-draggable");
+    if (d) {
+      if (d.tagName === "IMG" && d.parentElement && d.parentElement !== document.body) {
+        return d.parentElement;
+      }
+      return d;
+    }
+    const explicit = document.querySelector(
       "#rolexCmdBubble, #commandBubble, .rolex-cmd-bubble, .command-bubble, .rc-floating-bubble, .floating-bubble"
     );
+    if (explicit) {
+      if (explicit.tagName === "IMG" && explicit.parentElement && explicit.parentElement !== document.body) {
+        return explicit.parentElement;
+      }
+      return explicit;
+    }
+    return null;
   }
 
-  function detectVoiceState() {
-    const bodyText = ((document.body && document.body.innerText) || "").toLowerCase();
-    const allNodes = Array.from(document.querySelectorAll("*"));
-    const hints = [];
+  function detectState() {
+    const txt = ((document.body && document.body.innerText) || "").toLowerCase();
+    const nodes = Array.from(document.querySelectorAll("[data-state], [data-status], [data-mode], .speaking, .talking, .processing, .thinking, .listening"));
+    const meta = nodes
+      .map(el => ((el.getAttribute("data-state") || "") + " " + (el.getAttribute("data-status") || "") + " " + (el.getAttribute("data-mode") || "") + " " + (el.className || "")))
+      .join(" ")
+      .toLowerCase();
 
-    for (let i = 0; i < allNodes.length; i++) {
-      const el = allNodes[i];
-      if (!el || !el.getAttribute) continue;
-      const ds = el.getAttribute("data-state") || el.getAttribute("data-status") || el.getAttribute("data-mode") || "";
-      const cls = typeof el.className === "string" ? el.className : "";
-      const aria = el.getAttribute("aria-label") || "";
-      if (ds || /listen|speak|talk|process|think|busy|active|anim|pulse|wave|mic|tts/i.test(cls + " " + aria)) {
-        hints.push((ds + " " + cls + " " + aria).toLowerCase());
-      }
-    }
-
-    const joined = hints.join(" ");
-
-    if (/speaking|talking|tts|bol\s*raha|bol\s*rahi|audio.*play|playing/i.test(joined) ||
-        /speaking|bol raha|bol rahi/i.test(bodyText)) {
+    if (/speak|speaking|talking|tts|bol\s*raha|bol\s*rahi/.test(meta) || /speaking|bol raha|bol rahi/.test(txt)) {
       return "speak";
     }
-
-    if (/processing|thinking|loading|busy|soch\s*raha|generating|fetch/i.test(joined) ||
-        /processing|thinking|soch raha|generating/i.test(bodyText)) {
+    if (/process|processing|think|thinking|busy|loading|soch\s*raha/.test(meta) || /processing|thinking|soch raha/.test(txt)) {
       return "process";
     }
-
     return "listen";
   }
 
-  function applyEdgeGlow() {
-    const bubble = getBubbleEl();
-    if (!bubble) return;
-    const state = detectVoiceState();
-    bubble.classList.remove(...CLASSES);
-    if (state === "speak") {
-      bubble.classList.add("rolex-edge-glow-speak");
-    } else if (state === "process") {
-      bubble.classList.add("rolex-edge-glow-process");
-    } else {
-      bubble.classList.add("rolex-edge-glow-listen");
-    }
+  function syncGlow() {
+    const el = getBubbleContainer();
+    if (!el) return;
+    const st = detectState();
+    el.classList.remove(...CLASSES);
+    if (st === "speak") el.classList.add("rolex-edge-glow-speak");
+    else if (st === "process") el.classList.add("rolex-edge-glow-process");
+    else el.classList.add("rolex-edge-glow-listen");
   }
 
-  applyEdgeGlow();
-  setInterval(applyEdgeGlow, 250);
-  document.addEventListener("click", () => setTimeout(applyEdgeGlow, 40), true);
+  syncGlow();
+  setInterval(syncGlow, 300);
 })();
 </script>
 
