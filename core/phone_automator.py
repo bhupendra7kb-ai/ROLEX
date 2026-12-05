@@ -1,3 +1,4 @@
+import time
 import urllib.request
 import json
 import re
@@ -432,30 +433,32 @@ def execute_phone_action(user_text: str) -> str | None:
         if q_clean:
             enc = urllib.parse.quote(q_clean)
             if is_spotify:
-                _run(["am", "start", "--user", "0", "-a", "android.intent.action.VIEW", "-d", f"spotify:search:{enc}"])
-                return f"Ji Big Boss, Spotify par '{q_clean}' khol diya hai."
+                _run(["am", "start", "--user", "0", "-a", "android.media.action.MEDIA_PLAY_FROM_SEARCH", "-p", "com.spotify.music", "--es", "query", q_clean])
+                return f"Ji Big Boss, Spotify par '{q_clean}' play kar diya hai."
             ytm_pkg = "com.google.android.apps.youtube.music"
             if wants_play:
                 vid_id = ""
                 try:
                     req = urllib.request.Request(
                         f"https://www.youtube.com/results?search_query={enc}",
-                        headers={"User-Agent": "Mozilla/5.0"}
+                        headers={"User-Agent": "Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 Chrome/120.0.0.0 Mobile Safari/537.36"}
                     )
-                    html = urllib.request.urlopen(req, timeout=4).read().decode("utf-8", errors="ignore")
-                    m_vid = re.search(r'"videoId":"([a-zA-Z0-9_-]{11})"', html)
-                    if m_vid:
-                        vid_id = m_vid.group(1)
+                    html = urllib.request.urlopen(req, timeout=5).read().decode("utf-8", errors="ignore")
+                    ids = re.findall(r'"videoId":"([a-zA-Z0-9_-]{11})"', html)
+                    if ids:
+                        vid_id = ids[0]
                 except Exception:
                     vid_id = ""
                 if vid_id:
-                    rc, out = _run(["am", "start", "--user", "0", "-a", "android.intent.action.VIEW", "-p", ytm_pkg, "-d", f"https://music.youtube.com/watch?v={vid_id}"])
-                    if rc != 0 or "Error:" in (out or ""):
-                        _run(["am", "start", "--user", "0", "-a", "android.intent.action.VIEW", "-d", f"https://music.youtube.com/watch?v={vid_id}"])
-                    return f"Ji Big Boss, YT Music par '{q_clean}' play kar diya hai."
-            rc2, out2 = _run(["am", "start", "--user", "0", "-a", "android.intent.action.VIEW", "-p", ytm_pkg, "-d", f"https://music.youtube.com/search?q={enc}"])
-            if rc2 != 0 or "Error:" in (out2 or ""):
-                _run(["am", "start", "--user", "0", "-a", "android.intent.action.VIEW", "-d", f"https://music.youtube.com/search?q={enc}"])
+                    _run(["am", "start", "--user", "0", "-a", "android.intent.action.VIEW", "-p", ytm_pkg, "-d", f"https://music.youtube.com/watch?v={vid_id}"])
+                else:
+                    _run(["am", "start", "--user", "0", "-a", "android.media.action.MEDIA_PLAY_FROM_SEARCH", "-p", ytm_pkg, "--es", "query", q_clean])
+                time.sleep(2.5)
+                _run(["input", "keyevent", "126"])
+                return f"Ji Big Boss, YT Music par '{q_clean}' play kar diya hai."
+            # Always force fresh search even if YT Music is in background
+            _run(["am", "start", "--user", "0", "-a", "android.intent.action.SEARCH", "-p", ytm_pkg, "--es", "query", q_clean])
+            _run(["am", "start", "--user", "0", "-a", "android.intent.action.VIEW", "-p", ytm_pkg, "-d", f"https://music.youtube.com/search?q={enc}"])
             return f"Ji Big Boss, YT Music par '{q_clean}' search kar diya hai."
 
     # 13. Google Search
