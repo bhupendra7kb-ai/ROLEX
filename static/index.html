@@ -333,22 +333,28 @@
 </style>
 
 <style id="rolex-bubble-state-glow-style">
-  .rolex-edge-glow-listen {
+  .rolex-edge-glow-listen,
+  .rolex-edge-glow-listen > *,
+  .rolex-edge-glow-listen img {
     box-shadow:
-      inset 0 0 12px rgba(125, 211, 252, 0.92),
-      inset 0 0 22px rgba(56, 189, 248, 0.65) !important;
+      inset 0 0 14px rgba(125, 211, 252, 0.95),
+      inset 0 0 26px rgba(56, 189, 248, 0.75) !important;
   }
 
-  .rolex-edge-glow-process {
+  .rolex-edge-glow-process,
+  .rolex-edge-glow-process > *,
+  .rolex-edge-glow-process img {
     box-shadow:
-      inset 0 0 12px rgba(251, 146, 60, 0.95),
-      inset 0 0 22px rgba(249, 115, 22, 0.68) !important;
+      inset 0 0 14px rgba(251, 146, 60, 0.98),
+      inset 0 0 26px rgba(249, 115, 22, 0.78) !important;
   }
 
-  .rolex-edge-glow-speak {
+  .rolex-edge-glow-speak,
+  .rolex-edge-glow-speak > *,
+  .rolex-edge-glow-speak img {
     box-shadow:
-      inset 0 0 12px rgba(248, 113, 113, 0.95),
-      inset 0 0 22px rgba(239, 68, 68, 0.68) !important;
+      inset 0 0 14px rgba(248, 113, 113, 0.98),
+      inset 0 0 26px rgba(239, 68, 68, 0.78) !important;
   }
 </style>
 
@@ -2956,25 +2962,31 @@ if (obj && obj.type === 'open_url' && obj.url) { const _a = document.createEleme
 
   function detectVoiceState() {
     const bodyText = ((document.body && document.body.innerText) || "").toLowerCase();
-    const activeNodes = Array.from(document.querySelectorAll("[data-state], [aria-busy='true'], .listening, .processing, .thinking, .speaking, .talking"));
-    const combinedAttr = activeNodes
-      .map(n => ((n.getAttribute("data-state") || "") + " " + (n.className || "") + " " + (n.getAttribute("aria-busy") || "")))
-      .join(" ")
-      .toLowerCase();
+    const allNodes = Array.from(document.querySelectorAll("*"));
+    const hints = [];
 
-    if (/speak|speaking|talking|tts|bol\s*raha|bol\s*rahi/i.test(combinedAttr)) {
+    for (let i = 0; i < allNodes.length; i++) {
+      const el = allNodes[i];
+      if (!el || !el.getAttribute) continue;
+      const ds = el.getAttribute("data-state") || el.getAttribute("data-status") || el.getAttribute("data-mode") || "";
+      const cls = typeof el.className === "string" ? el.className : "";
+      const aria = el.getAttribute("aria-label") || "";
+      if (ds || /listen|speak|talk|process|think|busy|active|anim|pulse|wave|mic|tts/i.test(cls + " " + aria)) {
+        hints.push((ds + " " + cls + " " + aria).toLowerCase());
+      }
+    }
+
+    const joined = hints.join(" ");
+
+    if (/speaking|talking|tts|bol\s*raha|bol\s*rahi|audio.*play|playing/i.test(joined) ||
+        /speaking|bol raha|bol rahi/i.test(bodyText)) {
       return "speak";
     }
-    if (/process|processing|think|thinking|loading|busy|true|soch\s*raha/i.test(combinedAttr)) {
+
+    if (/processing|thinking|loading|busy|soch\s*raha|generating|fetch/i.test(joined) ||
+        /processing|thinking|soch raha|generating/i.test(bodyText)) {
       return "process";
     }
-    if (/listen|listening|mic|recording|sun\s*raha|sunte/i.test(combinedAttr)) {
-      return "listen";
-    }
-
-    if (/speaking|bol raha|bol rahi/i.test(bodyText)) return "speak";
-    if (/processing|thinking|soch raha|generating/i.test(bodyText)) return "process";
-    if (/listening|sun raha|sun rahi|mic on/i.test(bodyText)) return "listen";
 
     return "listen";
   }
@@ -2994,8 +3006,8 @@ if (obj && obj.type === 'open_url' && obj.url) { const _a = document.createEleme
   }
 
   applyEdgeGlow();
-  setInterval(applyEdgeGlow, 350);
-  document.addEventListener("click", () => setTimeout(applyEdgeGlow, 50), true);
+  setInterval(applyEdgeGlow, 250);
+  document.addEventListener("click", () => setTimeout(applyEdgeGlow, 40), true);
 })();
 </script>
 
