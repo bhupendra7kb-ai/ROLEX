@@ -416,10 +416,10 @@ def execute_phone_action(user_text: str) -> str | None:
         return f"Ji Big Boss, YouTube par {q} search kar diya hai."
 
     # 12B. Universal App Open + Search + Play (YT Music, YouTube, Spotify)
-    if re.search(r"(yt\s*mu[sz]i[ck]|you\s*tub[e]?\s*mu[sz]i[ck]|ytm|spot[i]?fy|यूट्यूब\s*म्यूजिक|वाईटी\s*म्यूजिक|स्पॉटिफाई)", low):
+    if re.search(r"(yt\s*music|youtube\s*music|ytm|spotify|यूट्यूब\s*म्यूजिक|वाईटी\s*म्यूजिक|स्पॉटिफाई)", low):
         wants_play = bool(re.search(r"\b(play|bajao|chalao|chala|sunao|बजाओ|चलाओ|सुनाओ)\b", low))
         q_clean = re.sub(
-            r"\b(?:yt\s*mu[sz]i[ck]|you\s*tub[e]?\s*mu[sz]i[ck]|ytm|spot[i]?fy|यूट्यूब\s*म्यूजिक|वाईटी\s*म्यूजिक|स्पॉटिफाई|"
+            r"\b(?:yt\s*music|youtube\s*music|ytm|spotify|यूट्यूब\s*म्यूजिक|वाईटी\s*म्यूजिक|स्पॉटिफाई|"
             r"par|per|pe|mein|me|on|in|ko|ka|ke|ki|and|aur|पर|में|को|और|"
             r"open|kholo|khol|chalu\s*karo|chalu\s*kar|start|"
             r"search\s*karo|search\s*kar|search|dhundo|batao|dikhao|खोजो|सर्च\s*करो|सर्च|"
@@ -453,6 +453,8 @@ def execute_phone_action(user_text: str) -> str | None:
                     _run(["am", "start", "--user", "0", "-a", "android.intent.action.VIEW", "-p", ytm_pkg, "-d", f"https://music.youtube.com/watch?v={vid_id}"])
                 else:
                     _run(["am", "start", "--user", "0", "-a", "android.media.action.MEDIA_PLAY_FROM_SEARCH", "-p", ytm_pkg, "--es", "query", q_clean])
+                time.sleep(2.2)
+                _run(["input", "keyevent", "126"])
                 return f"Ji Big Boss, YT Music par '{q_clean}' play kar diya hai."
             _run(["am", "start", "--user", "0", "-a", "android.intent.action.VIEW", "-p", ytm_pkg, "-d", f"https://music.youtube.com/search?q={enc}"])
             return f"Ji Big Boss, YT Music par '{q_clean}' search kar diya hai."
