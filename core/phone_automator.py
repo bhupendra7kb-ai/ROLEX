@@ -290,20 +290,20 @@ def execute_phone_action(user_text: str) -> str | None:
         return f"Ji Big Boss, {val} {unit} ka timer chalu kar diya hai."
 
     # 8. Direct Phone Call (Number OR Contact Name)
-    m_call_num = re.search(r"(?:call|dial|phone lagao|call karo|कॉल|फोन लगाओ)\s*(?:to\s*)?(\+?\d[\d\s-]{6,14}\d)", low)
+    m_call_num = re.search(r"(?:call|dial|phone lagao|call karo|कॉल|फोन लगाओ)\s*(?:to\s*|par\s*|per\s*)?(\+?\d[\d\s-]{1,14}\d)", low)
     if m_call_num:
         num = re.sub(r"[\s-]+", "", m_call_num.group(1))
-        _run(["am", "start", "--user", "0", "-a", "android.intent.action.DIAL", "-d", f"tel:{num}"])
-        return f"Ji Big Boss, {num} par dialer khol diya hai."
+        _run(["am", "start", "--user", "0", "-a", "android.intent.action.CALL", "-d", f"tel:{num}"])
+        return f"Ji Big Boss, {num} par direct call laga di hai."
 
-    m_call_name = re.search(r"^(?:call|dial)\s+(?:to\s+)?([a-zA-Z\s]{2,25})$|^([a-zA-Z\s]{2,25})\s+(?:ko\s+)?(?:call lagao|call karo|phone lagao|call)$", low)
+    m_call_name = re.search(r"^(?:call|dial)\s+(?:to\s+)?([a-zA-Z\s]{2,25})$|^([a-zA-Z\s]{2,25})\s+(?:ko\s+|par\s+|per\s+)?(?:call lagao|call karo|phone lagao|call)$|^(\+?\d[\d\s-]{1,14}\d)\s+(?:par\s+|per\s+|ko\s+)?(?:call lagao|call karo|phone lagao|call)$", low)
     if m_call_name:
         target_name = (m_call_name.group(1) or m_call_name.group(2) or "").strip()
         cname, cnum = _lookup_contact(target_name)
         if cnum:
             clean_num = re.sub(r"[\s-]+", "", cnum)
-            _run(["am", "start", "--user", "0", "-a", "android.intent.action.DIAL", "-d", f"tel:{clean_num}"])
-            return f"Ji Big Boss, {cname} ({clean_num}) ko call lagane ke liye dialer khol diya hai."
+            _run(["am", "start", "--user", "0", "-a", "android.intent.action.CALL", "-d", f"tel:{clean_num}"])
+            return f"Ji Big Boss, {cname} ({clean_num}) ko direct call laga di hai."
         return f"Big Boss, contacts mein '{target_name}' naam nahi mila (ya Termux:API ko Contacts permission dein)."
 
     # 9. Direct SMS (Number OR Contact Name)
