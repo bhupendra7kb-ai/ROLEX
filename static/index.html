@@ -755,7 +755,7 @@ if (ev && ev.type === 'open_url' && ev.url) { const _a = document.createElement(
           return;
         }
         recognition = new SpeechRec();
-        recognition.lang = "hi-IN";
+        recognition.lang = "en-IN";
         recognition.interimResults = true;
         recognition.continuous = false;
         const baseText = inputEl.value.trim();
@@ -1230,7 +1230,7 @@ if (payload && payload.type === 'open_url' && payload.url) { const _a = document
 
       const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
       let liveActive = false, liveMuted = false, liveBusy = false;
-      let liveRec = null, liveLang = "hi-IN", silenceTimer = null, finalChunk = "";
+      let liveRec = null, liveLang = "en-IN", silenceTimer = null, finalChunk = "";
       let liveAbort = null, ttsQueue = [], speakingNow = false;
 
       langBtn.onclick = () => {
@@ -2037,7 +2037,7 @@ if (obj && obj.type === 'open_url' && obj.url) { const _a = document.createEleme
 
         const rec = new SR();
         wakeRec = rec;
-        rec.lang = "hi-IN";
+        rec.lang = "en-IN";
         rec.interimResults = true;
         rec.continuous = true;
 
