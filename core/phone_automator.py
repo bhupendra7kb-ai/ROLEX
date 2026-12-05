@@ -432,21 +432,79 @@ def execute_phone_action(user_text: str) -> str | None:
         _run(["am", "start", "--user", "0", "-a", "android.media.action.IMAGE_CAPTURE"])
         return "Ji Big Boss, Camera open kar diya hai."
 
-    # 16. Open Any App
+    # 16. Open Any App (Universal Multilingual + Any Word Order)
+    open_verbs = (
+        r"open\s*karo|open\s*kar\s*do|open\s*kar\s*de|open\s*kr|open|"
+        r"launch\s*karo|launch\s*kar|launch|start\s*karo|start\s*kar|start|run|"
+        r"kholo|khol\s*do|khol\s*de|kholna|khulwao|khol|"
+        r"chalu\s*karo|chalu\s*kar\s*do|chalu\s*kar\s*de|chalu\s*kar|chalu|chala\s*do|chala|"
+        r"on\s*karo|on\s*kar\s*do|on\s*kar\s*de|on\s*kar|"
+        r"ओपन\s*करो|ओपन\s*कर\s*दो|ओपन\s*कर|ओपन|"
+        r"खोलो|खोल\s*दो|खोल\s*दे|खोलना|खुलवाओ|खोल|"
+        r"चालू\s*करो|चालू\s*कर\s*दो|चालू\s*कर|चालू|चलाओ|चला\s*दो|चला|"
+        r"ऑन\s*करो|ऑन\s*कर\s*दो|ऑन\s*कर|"
+        r"उघड|उघडा|ખોલો|ખોલ|திற|తెరువు|খোলো|খুলুন|ਖੋਲ੍ਹੋ|کھولو|کھول"
+    )
     m_open = (
-        re.search(r"^(?:open|launch|start|ओपन)\s*(.+)$", low)
-        or re.search(r"^(.+?)\s*(?:kholo|open karo|chalu karo|start karo|खोलो|ओपन करो|चालू करो)$", low)
+        re.search(rf"^(?:please\s+|plz\s+|zara\s+|जरा\s+|प्लीज\s+)?(?:{open_verbs})\s+(?:the\s+|app\s+|ऐप\s+)?(.+?)(?:\s+(?:app|ऐप|ko|को))?$", low, re.I)
+        or re.search(rf"^(?:please\s+|plz\s+|zara\s+|जरा\s+|प्लीज\s+)?(.+?)\s+(?:app\s+|ऐप\s+|ko\s+|को\s+)?(?:{open_verbs})$", low, re.I)
     )
     if m_open:
-        app_name = m_open.group(1).strip()
-        if app_name in SETTINGS_INTENTS:
-            _run(["am", "start", "--user", "0", "-a", SETTINGS_INTENTS[app_name]])
-            return f"Ji Big Boss, {app_name.upper()} settings khol di hain."
-        pkg = _find_installed_package(app_name)
+        raw_app = m_open.group(1).strip().strip("\"\'“”‘’")
+        app_aliases = {
+            "yt music": "com.google.android.apps.youtube.music",
+            "youtube music": "com.google.android.apps.youtube.music",
+            "ytm": "com.google.android.apps.youtube.music",
+            "वाईटी म्यूजिक": "com.google.android.apps.youtube.music",
+            "यूट्यूब म्यूजिक": "com.google.android.apps.youtube.music",
+            "yt": "com.google.android.youtube",
+            "youtube": "com.google.android.youtube",
+            "यूट्यूब": "com.google.android.youtube",
+            "whatsapp": "com.whatsapp",
+            "व्हाट्सएप": "com.whatsapp",
+            "वाट्सएप": "com.whatsapp",
+            "insta": "com.instagram.android",
+            "instagram": "com.instagram.android",
+            "इंस्टाग्राम": "com.instagram.android",
+            "fb": "com.facebook.katana",
+            "facebook": "com.facebook.katana",
+            "फेसबुक": "com.facebook.katana",
+            "chrome": "com.android.chrome",
+            "क्रोम": "com.android.chrome",
+            "maps": "com.google.android.apps.maps",
+            "google maps": "com.google.android.apps.maps",
+            "मैप्स": "com.google.android.apps.maps",
+            "gmail": "com.google.android.gm",
+            "जीमेल": "com.google.android.gm",
+            "play store": "com.android.vending",
+            "playstore": "com.android.vending",
+            "प्ले स्टोर": "com.android.vending",
+            "spotify": "com.spotify.music",
+            "स्पॉटिफाई": "com.spotify.music",
+            "telegram": "org.telegram.messenger",
+            "टेलीग्राम": "org.telegram.messenger",
+            "snapchat": "com.snapchat.android",
+            "स्नैपचैट": "com.snapchat.android",
+            "paytm": "net.one97.paytm",
+            "पेटीएम": "net.one97.paytm",
+            "phonepe": "com.phonepe.app",
+            "फोनपे": "com.phonepe.app",
+            "gpay": "com.google.android.apps.nbu.paisa.user",
+            "google pay": "com.google.android.apps.nbu.paisa.user",
+            "गूगल पे": "com.google.android.apps.nbu.paisa.user",
+            "gallery": "com.vivo.gallery",
+            "गैलरी": "com.vivo.gallery",
+            "calculator": "com.android.bbkcalculator",
+            "कैलकुलेटर": "com.android.bbkcalculator",
+        }
+        if raw_app in SETTINGS_INTENTS:
+            _run(["am", "start", "--user", "0", "-a", SETTINGS_INTENTS[raw_app]])
+            return f"Ji Big Boss, {raw_app.upper()} settings khol di hain."
+        pkg = app_aliases.get(raw_app) or _find_installed_package(raw_app)
         if pkg:
             if _launch_package(pkg):
-                return f"Ji Big Boss, {app_name} open kar diya hai."
-            return f"Big Boss, Android ne background se {app_name} kholne par rok lagayi hai — Termux ko 'Display over other apps' permission dein."
-        return f"Big Boss, {app_name} app phone mein nahi mila."
+                return f"Ji Big Boss, {raw_app} open kar diya hai."
+            return f"Big Boss, Android ne background se {raw_app} kholne par rok lagayi hai — Termux ko 'Display over other apps' permission dein."
+        return f"Big Boss, {raw_app} app phone mein nahi mila."
 
     return None
