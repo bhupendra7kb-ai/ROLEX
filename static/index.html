@@ -266,41 +266,6 @@
   }
 </style>
 
-<style id="rolex-live-in-history-style">
-  #rolexHistoryLiveWrap {
-    position: relative !important;
-    width: 100% !important;
-    padding: 8px 14px 10px 14px !important;
-    margin: 0 !important;
-    display: flex !important;
-    align-items: center !important;
-    justify-content: center !important;
-    box-sizing: border-box !important;
-    z-index: 20 !important;
-  }
-  #rolexHistoryLiveWrap button,
-  #rolexHistoryLiveWrap a,
-  #rolexHistoryLiveWrap > * {
-    position: static !important;
-    inset: auto !important;
-    top: auto !important;
-    bottom: auto !important;
-    left: auto !important;
-    right: auto !important;
-    transform: none !important;
-    margin: 0 !important;
-    width: 100% !important;
-    max-width: 100% !important;
-    height: auto !important;
-    min-height: 40px !important;
-    border-radius: 10px !important;
-    display: flex !important;
-    align-items: center !important;
-    justify-content: center !important;
-    gap: 6px !important;
-  }
-</style>
-
 </head>
 <body>
   <header>
@@ -2425,101 +2390,30 @@ if (obj && obj.type === 'open_url' && obj.url) { const _a = document.createEleme
 })();
 </script>
 
-<script id="rolex-live-in-history-script">
+<style id="rolex-live-hidden-style">
+  #rolexHistoryLiveWrap,
+  #liveBtn,
+  #liveModeBtn {
+    display: none !important;
+    visibility: hidden !important;
+    pointer-events: none !important;
+  }
+</style>
+<script id="rolex-live-hidden-script">
 (function() {
-  function findLiveButton() {
-    const byId = document.getElementById("liveBtn") || document.getElementById("liveModeBtn");
-    if (byId && !byId.closest("#liveOverlay")) return byId;
-
-    return Array.from(document.querySelectorAll("button, a, div")).find(el => {
-      if (!el || el.closest("#liveOverlay") || el.id === "rolexRcBubble" || el.id === "rolexHistoryLiveWrap") return false;
-      if (el.closest("#rolexHistoryLiveWrap")) return false;
+  function hideLiveControls() {
+    document.querySelectorAll("#rolexHistoryLiveWrap, #liveBtn, #liveModeBtn, button, a, div").forEach(el => {
+      if (!el || el.closest("#liveOverlay") || el.id === "rolexRcBubble") return;
       const txt = (el.textContent || "").trim();
       const meta = ((el.id || "") + " " + (el.className || "") + " " + (el.title || "")).toLowerCase();
-      const hasLiveWord = /^⚡?\s*live$/i.test(txt) || /livebtn|livemode/i.test(meta);
-      return hasLiveWord && el.children.length <= 4;
+      if ((/^⚡?\s*live$/i.test(txt) || /livebtn|livemode/i.test(meta)) && el.children.length <= 4) {
+        el.style.setProperty("display", "none", "important");
+      }
     });
   }
-
-  function findDateTimeAnchor() {
-    const candidates = Array.from(document.querySelectorAll("*")).filter(el => {
-      if (!el || el.id === "rolexHistoryLiveWrap" || el.closest("#rolexHistoryLiveWrap")) return false;
-      if (el.children.length > 0) return false;
-      const txt = (el.textContent || "").trim();
-      return /last updated/i.test(txt) || /\d{1,2}\s+(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)\s+\d{4}/i.test(txt);
-    });
-    return candidates[0] || null;
-  }
-
-  function placeUnderDate() {
-    const liveBtn = findLiveButton();
-    if (!liveBtn) return;
-
-    const dateEl = findDateTimeAnchor();
-    let targetParent = null;
-    let insertAfterNode = null;
-
-    if (dateEl) {
-      let cur = dateEl;
-      while (cur && cur.parentElement && cur.parentElement !== document.body) {
-        const pEl = cur.parentElement;
-        const rect = pEl.getBoundingClientRect();
-        const hasMenuText = /ROLEX Menu|Update Now|CHAT HISTORY/i.test(pEl.textContent || "");
-        if (hasMenuText && rect.width > 120) {
-          targetParent = pEl;
-          insertAfterNode = cur;
-          break;
-        }
-        cur = pEl;
-      }
-      if (!targetParent && dateEl.parentElement) {
-        targetParent = dateEl.parentElement;
-        insertAfterNode = dateEl;
-      }
-    }
-
-    if (!targetParent) return;
-
-    let wrap = document.getElementById("rolexHistoryLiveWrap");
-    if (!wrap) {
-      wrap = document.createElement("div");
-      wrap.id = "rolexHistoryLiveWrap";
-    }
-
-    if (liveBtn.parentElement !== wrap) {
-      wrap.appendChild(liveBtn);
-    }
-
-    if (insertAfterNode && insertAfterNode.parentElement === targetParent) {
-      if (insertAfterNode.nextElementSibling !== wrap) {
-        insertAfterNode.insertAdjacentElement("afterend", wrap);
-      }
-    } else if (wrap.parentElement !== targetParent) {
-      targetParent.appendChild(wrap);
-    }
-
-    if (!liveBtn.dataset.rolexLiveCloseBound) {
-      liveBtn.dataset.rolexLiveCloseBound = "1";
-      liveBtn.addEventListener("click", () => {
-        let pNode = targetParent;
-        for (let i = 0; i < 4 && pNode && pNode !== document.body; i++) {
-          pNode.classList.remove("open", "active", "show", "visible");
-          pNode = pNode.parentElement;
-        }
-        document.querySelectorAll(".drawer-backdrop, .backdrop, .overlay-backdrop, #backdrop, #drawerBackdrop").forEach(b => {
-          b.classList.remove("open", "active", "show", "visible");
-        });
-      });
-    }
-  }
-
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", () => setTimeout(placeUnderDate, 200));
-  } else {
-    setTimeout(placeUnderDate, 200);
-  }
-  setTimeout(placeUnderDate, 800);
-  setInterval(placeUnderDate, 1500);
+  hideLiveControls();
+  setTimeout(hideLiveControls, 400);
+  setTimeout(hideLiveControls, 1500);
 })();
 </script>
 
