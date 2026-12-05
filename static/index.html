@@ -312,6 +312,67 @@
   }
 </style>
 
+<style id="rolex-3d-cmd-btns-style">
+  @keyframes rolexLightBlueOuterGlow {
+    0%, 100% {
+      box-shadow:
+        0 4px 8px rgba(2, 6, 23, 0.45),
+        inset 0 2px 3px rgba(255, 255, 255, 0.75),
+        inset 0 -3px 5px rgba(3, 105, 161, 0.55),
+        0 0 9px 2px rgba(125, 211, 252, 0.75),
+        0 0 18px 4px rgba(56, 189, 248, 0.42);
+    }
+    50% {
+      box-shadow:
+        0 4px 10px rgba(2, 6, 23, 0.55),
+        inset 0 2px 4px rgba(255, 255, 255, 0.9),
+        inset 0 -3px 5px rgba(3, 105, 161, 0.65),
+        0 0 13px 3px rgba(125, 211, 252, 0.95),
+        0 0 24px 6px rgba(56, 189, 248, 0.65);
+    }
+  }
+
+  .rolex-3d-send-btn {
+    background:
+      radial-gradient(circle at 30% 22%, rgba(255, 255, 255, 0.72) 0%, rgba(186, 230, 253, 0.35) 38%, transparent 68%),
+      linear-gradient(145deg, #7dd3fc 0%, #38bdf8 52%, #0284c7 100%) !important;
+    color: #041b2d !important;
+    border: 1.5px solid #bae6fd !important;
+    font-weight: 700 !important;
+    text-shadow: 0 1px 0 rgba(255, 255, 255, 0.65) !important;
+    overflow: visible !important;
+    animation: rolexLightBlueOuterGlow 2.2s infinite ease-in-out !important;
+    transition: transform 0.14s ease, filter 0.2s ease !important;
+  }
+
+  .rolex-3d-send-btn:active {
+    transform: translateY(2px) scale(0.96) !important;
+    box-shadow:
+      0 1px 3px rgba(2, 6, 23, 0.5),
+      inset 0 2px 5px rgba(3, 105, 161, 0.75),
+      0 0 14px 3px rgba(125, 211, 252, 0.9) !important;
+  }
+
+  .rolex-3d-tool-btn {
+    background:
+      radial-gradient(circle at 30% 22%, rgba(186, 230, 253, 0.45) 0%, rgba(56, 189, 248, 0.16) 42%, transparent 72%),
+      linear-gradient(145deg, #162a4a 0%, #0b172c 58%, #060d1a 100%) !important;
+    color: #e0f2fe !important;
+    border: 1.5px solid #7dd3fc !important;
+    overflow: visible !important;
+    animation: rolexLightBlueOuterGlow 2.4s infinite ease-in-out !important;
+    transition: transform 0.14s ease, filter 0.2s ease !important;
+  }
+
+  .rolex-3d-tool-btn:active {
+    transform: translateY(2px) scale(0.94) !important;
+    box-shadow:
+      0 1px 3px rgba(2, 6, 23, 0.7),
+      inset 0 2px 5px rgba(2, 6, 23, 0.9),
+      0 0 14px 3px rgba(125, 211, 252, 0.9) !important;
+  }
+</style>
+
 </head>
 <body>
   <header>
@@ -2603,6 +2664,43 @@ if (obj && obj.type === 'open_url' && obj.url) { const _a = document.createEleme
   }
   setTimeout(initMiniModeBtn, 1000);
   setInterval(initMiniModeBtn, 2000);
+})();
+</script>
+
+<script id="rolex-3d-cmd-btns-script">
+(function() {
+  function apply3dCommandButtons() {
+    const allBtns = Array.from(document.querySelectorAll("button, [role='button']"));
+
+    const sendBtn =
+      document.getElementById("sendBtn") ||
+      document.getElementById("sendButton") ||
+      allBtns.find(b => /^\s*send\s*$/i.test((b.textContent || "").trim()));
+    if (sendBtn && sendBtn.id !== "rolexMiniModeBtn") {
+      sendBtn.classList.add("rolex-3d-send-btn");
+    }
+
+    allBtns.forEach(btn => {
+      if (!btn || btn.id === "rolexMiniModeBtn" || btn.classList.contains("rolex-3d-send-btn")) return;
+      const txt = (btn.textContent || "").trim();
+      const meta = ((btn.id || "") + " " + (btn.className || "") + " " + (btn.title || "") + " " + (btn.getAttribute("aria-label") || "")).toLowerCase();
+      const hasMicSvg = !!btn.querySelector("svg[class*='mic'], path[d*='M12 1a3'], path[d*='M19 10v2']");
+      const isUpload = txt === "+" || /upload|attach|file|plus|add/i.test(meta);
+      const isMic = /mic|voice|speak|record|stt/i.test(meta) || hasMicSvg;
+
+      if (isUpload || isMic) {
+        btn.classList.add("rolex-3d-tool-btn");
+      }
+    });
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", () => setTimeout(apply3dCommandButtons, 250));
+  } else {
+    setTimeout(apply3dCommandButtons, 250);
+  }
+  setTimeout(apply3dCommandButtons, 1000);
+  setInterval(apply3dCommandButtons, 2000);
 })();
 </script>
 
